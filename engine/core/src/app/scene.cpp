@@ -632,7 +632,11 @@ void engine::Scene::initEntityRecursive(const std::shared_ptr<engine::Entity>& e
             terrainComponent = std::static_pointer_cast<TerrainComponent>(component);
     }
 
-    if (modelComponent && modelComponent->getModel() && modelComponent->getModel()->hasBones() && animatorComponent == nullptr)
+    if (primitiveComponent && primitiveComponent->getPrimitive())
+    {
+		getRenderer()->uploadPrimitive(primitiveComponent->getPrimitive());
+    }
+    else if (modelComponent && modelComponent->getModel() && modelComponent->getModel()->hasBones() && animatorComponent == nullptr)
     {
         // model entity is having bones but no animator component, add a default bind pose one
         auto model = modelComponent->getModel();

@@ -1,5 +1,6 @@
 #include "../../include/renderers/opengl_renderer.h"
 
+#include "../../include/backends/opengl/opengl_mesh_gpu_resource.h"
 
 engine::OpenGLRenderer::OpenGLRenderer(GLFWwindow* window, RenderMethod method)
     : Renderer(window, method)
@@ -344,10 +345,23 @@ void engine::OpenGLRenderer::renderPrimitive(const std::shared_ptr<Primitive> pr
         return;
     }
 
-    if (primitive->getVAO() == 0 || primitive->getVBO() == 0) {
-        std::cerr << "VAO/VBO not initialized. Skipping draw." << std::endl;
-        return;
+    //if (primitive->getVAO() == 0 || primitive->getVBO() == 0) {
+    //    std::cerr << "VAO/VBO not initialized. Skipping draw." << std::endl;
+    //    return;
+    //}
+
+    auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive->getGPUResource());
+
+    if (!resource)
+    {
+        uploadPrimitive(primitive);
+
+        resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive->getGPUResource());
+
+        if (!resource)
+            return;
     }
+
 
     shader->use();
     OpenGLDebug::checkGLError("shader.use.primitive");
@@ -394,7 +408,7 @@ void engine::OpenGLRenderer::renderPrimitive(const std::shared_ptr<Primitive> pr
     }
 
     // Send to GPU
-    glBindVertexArray(primitive->getVAO());
+    glBindVertexArray(resource->vao);
     OpenGLDebug::checkGLError("glBindVertexArray.primitive");
 
     bool wasFaceCullingEnabled = RenderState::isFaceCullingEnabled();
@@ -467,9 +481,21 @@ void engine::OpenGLRenderer::renderParticleSystem(const std::shared_ptr<Particle
         return;
     }
 
-    if (primitive->getVAO() == 0 || primitive->getVBO() == 0) {
-        std::cerr << "VAO/VBO not initialized. Skipping draw." << std::endl;
-        return;
+    //if (primitive->getVAO() == 0 || primitive->getVBO() == 0) {
+    //    std::cerr << "VAO/VBO not initialized. Skipping draw." << std::endl;
+    //    return;
+    //}
+
+    auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive->getGPUResource());
+
+    if (!resource)
+    {
+        uploadPrimitive(primitive);
+
+        resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive->getGPUResource());
+
+        if (!resource)
+            return;
     }
 
     primitive->prep();
@@ -527,7 +553,7 @@ void engine::OpenGLRenderer::renderParticleSystem(const std::shared_ptr<Particle
     if (particleSystemType == ParticleSystemType::basic)
     {
         // Send to GPU
-        glBindVertexArray(primitive->getVAO());
+        glBindVertexArray(resource->vao);
         OpenGLDebug::checkGLError("glBindVertexArray");
 
         int numOfSquares = primitive->getCurrentDataSize() / 8;
@@ -539,7 +565,7 @@ void engine::OpenGLRenderer::renderParticleSystem(const std::shared_ptr<Particle
     else if (particleSystemType == ParticleSystemType::geometry)
     {
         // Send to GPU
-        glBindVertexArray(primitive->getVAO());
+        glBindVertexArray(resource->vao);
         OpenGLDebug::checkGLError("glBindVertexArray");
 
         glDrawArrays(GL_POINTS, 0, primitive->getCurrentDataSize());
@@ -586,9 +612,21 @@ void engine::OpenGLRenderer::renderTerrain(const std::shared_ptr<Terrain> primit
         return;
     }
 
-    if (primitive->getVAO() == 0 || primitive->getVBO() == 0) {
-        std::cerr << "VAO/VBO not initialized. Skipping draw." << std::endl;
-        return;
+    //if (primitive->getVAO() == 0 || primitive->getVBO() == 0) {
+    //    std::cerr << "VAO/VBO not initialized. Skipping draw." << std::endl;
+    //    return;
+    //}
+
+    auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive->getGPUResource());
+
+    if (!resource)
+    {
+        uploadPrimitive(primitive);
+
+        resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive->getGPUResource());
+
+        if (!resource)
+            return;
     }
 
     shader->use();
@@ -645,7 +683,7 @@ void engine::OpenGLRenderer::renderTerrain(const std::shared_ptr<Terrain> primit
 
 
     // render the terrain
-    glBindVertexArray(primitive->getVAO());
+    glBindVertexArray(resource->vao);
     OpenGLDebug::checkGLError("glBindVertexArray.terrain");
 
     glDrawArrays(GL_PATCHES, 0, static_cast<GLsizei>(primitive->getVerticeCount()));
@@ -709,9 +747,48 @@ void engine::OpenGLRenderer::setShaderCommonUniforms(std::unique_ptr<Shader>& sh
 
 void engine::OpenGLRenderer::uploadPrimitive(const std::shared_ptr<Primitive> primitive)
 {
-    //glGenVertexArrays(1, &m_VAO);
-    //glGenBuffers(1, &m_VBO);
-    //glGenBuffers(1, &m_EBO);
+    auto resource = std::make_shared<OpenGLMeshGPUResource>();
+
+    glGenVertexArrays(1, &resource->vao);
+    glGenBuffers(1, &resource->vbo);
+    glGenBuffers(1, &resource->ebo);
+
+    glBindVertexArray(resource->vao);
+
+    glBindBuffer(GL_ARRAY_BUFFER, resource->vbo);
+    glBufferData(GL_ARRAY_BUFFER, primitive->getVertices().size() * sizeof(Vertex), primitive->getVertices().data(), GL_STATIC_DRAW);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, resource->ebo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, primitive->getIndices().size() * sizeof(unsigned int), primitive->getIndices().data(), GL_STATIC_DRAW);
+
+    setupVertexLayout();
+
+    glBindVertexArray(0);
+
+    primitive->setGPUResource(resource);
+}
+
+void engine::OpenGLRenderer::setupVertexLayout()
+{
+    // Position
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, position));
+    glEnableVertexAttribArray(0);
+
+    // Normal
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, normal));
+    glEnableVertexAttribArray(1);
+
+    // Texture coordinates
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, texCoords));
+    glEnableVertexAttribArray(2);
+
+    // Tangent
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, tangent));
+    glEnableVertexAttribArray(3);
+
+    // Bitangent
+    glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, bitangent));
+    glEnableVertexAttribArray(4);
 }
 
 

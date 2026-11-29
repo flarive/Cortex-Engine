@@ -12,16 +12,6 @@
 engine::Primitive::Primitive(const glm::vec3& _position) : m_position(_position)
 {
     logger.trace("Primitive base constructor called");
-
-    AppSettings& appSettings = engine::Singleton::getInstance()->appSettings();
-    if (appSettings.backend == BackendType::Vulkan)
-    {
-        m_gpuResource = std::make_shared<VulkanMeshGPUResource>();
-    }
-    else
-    {
-        m_gpuResource = std::make_shared<OpenGLMeshGPUResource>();
-    }
 }
 
 void engine::Primitive::setMaterial(const std::shared_ptr<Material>& material)

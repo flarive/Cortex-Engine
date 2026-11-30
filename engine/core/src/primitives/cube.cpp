@@ -60,36 +60,6 @@ void engine::Cube::geometrySetup()
     m_indices.clear();
 
     m_vertices = generateVertices();
-
-    // Send to GPU
-    //glGenVertexArrays(1, &m_VAO);
-    //glGenBuffers(1, &m_VBO);
-    //
-    //glBindVertexArray(m_VAO);
-    //glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-    //glBufferData(GL_ARRAY_BUFFER, m_vertices.size() * sizeof(Vertex), m_vertices.data(), GL_STATIC_DRAW);
-
-    //// Position attribute
-    //glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, position));
-    //glEnableVertexAttribArray(0);
-
-    //// Normal attribute
-    //glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, normal));
-    //glEnableVertexAttribArray(1);
-
-    //// Texture coordinate attribute
-    //glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, texCoords));
-    //glEnableVertexAttribArray(2);
-
-    //// Tangent attribute
-    //glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, tangent));
-    //glEnableVertexAttribArray(3);
-
-    //// Bitangent attribute
-    //glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, bitangent));
-    //glEnableVertexAttribArray(4);
-
-    //glBindVertexArray(0);
 }
 
 std::vector<engine::Vertex> engine::Cube::generateVertices()

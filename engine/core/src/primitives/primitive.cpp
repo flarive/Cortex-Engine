@@ -67,12 +67,15 @@ void engine::Primitive::handleOpacity(std::unique_ptr<Shader>& shader)
 
 void engine::Primitive::clean()
 {
-    glDeleteVertexArrays(1, &m_VAO);
-    glDeleteBuffers(1, &m_VBO);
+    m_vertices.clear();
+    m_indices.clear();
 
-    m_VAO = 0;
-    m_VBO = 0;
-    m_EBO = 0;
+    //glDeleteVertexArrays(1, &m_VAO);
+    //glDeleteBuffers(1, &m_VBO);
+
+    //m_VAO = 0;
+    //m_VBO = 0;
+    //m_EBO = 0;
 }
 
 std::vector<engine::Vertex> engine::Primitive::generateTriangleVertices(float width, float height, float uvScale)

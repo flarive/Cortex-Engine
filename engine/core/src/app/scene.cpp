@@ -632,20 +632,37 @@ void engine::Scene::initEntityRecursive(const std::shared_ptr<engine::Entity>& e
             terrainComponent = std::static_pointer_cast<TerrainComponent>(component);
     }
 
-    if (primitiveComponent && primitiveComponent->getPrimitive())
+    if (primitiveComponent)
     {
-		getRenderer()->uploadPrimitive(primitiveComponent->getPrimitive());
-    }
-    else if (modelComponent && modelComponent->getModel() && modelComponent->getModel()->hasBones() && animatorComponent == nullptr)
-    {
-        // model entity is having bones but no animator component, add a default bind pose one
-        auto model = modelComponent->getModel();
-        std::shared_ptr<BoneAnimation> bindPoseAnimation = std::make_shared<BoneAnimation>("BindPose", model->getFilePath(), model, 0.0f);
-        bindPoseAnimation->isBindPose = true;
-        auto bindPoseAnimatior = std::make_shared<BonesAnimator>(bindPoseAnimation);
-        entity->addComponent<AnimatorComponent>(bindPoseAnimatior);
+        if (auto primitive = primitiveComponent->getPrimitive())
+        {
+            // upload primitive to GPU
+            getRenderer()->uploadPrimitive(*primitive);
+        }
     }
     
+    if (modelComponent)
+    {
+        if (auto model = modelComponent->getModel())
+        {
+            // Upload all model meshes
+            for (auto& mesh : model->getMeshes())
+            {
+                // upload mesh to GPU
+                getRenderer()->uploadMesh(*mesh);
+            }
+
+            if (model->hasBones() && animatorComponent == nullptr)
+            {
+                // model entity is having bones but no animator component, add a default bind pose one
+                std::shared_ptr<BoneAnimation> bindPoseAnimation = std::make_shared<BoneAnimation>("BindPose", model->getFilePath(), model, 0.0f);
+                bindPoseAnimation->isBindPose = true;
+                auto bindPoseAnimatior = std::make_shared<BonesAnimator>(bindPoseAnimation);
+                entity->addComponent<AnimatorComponent>(bindPoseAnimatior);
+            }
+        }
+    }
+
     // init children
     for (const auto& child : entity->children)
     {
@@ -1210,7 +1227,7 @@ void engine::Scene::drawOpaqueQueue(std::unique_ptr<Shader>& shader, std::unique
 
             auto model = modelComponent->getModel();
             if (model && model->isEnabled())
-                m_renderer->renderModel(model, shader, worldTransform, transform);
+                m_renderer->renderModel(*model, shader, worldTransform, transform);
 
             inFrustrumCount++;
         }
@@ -1222,7 +1239,7 @@ void engine::Scene::drawOpaqueQueue(std::unique_ptr<Shader>& shader, std::unique
 
             auto primitive = primitiveComponent->getPrimitive();
             if (primitive && primitive->isEnabled())
-                m_renderer->renderPrimitive(primitive, shader, worldTransform, transform);
+                m_renderer->renderPrimitive(*primitive, shader, worldTransform, transform);
 
             inFrustrumCount++;
         }
@@ -1234,7 +1251,7 @@ void engine::Scene::drawOpaqueQueue(std::unique_ptr<Shader>& shader, std::unique
 
             auto terrain = terrainComponent->getTerrain();
             if (terrain && terrain->isEnabled())
-                m_renderer->renderTerrain(terrain, shaderTessellation, worldTransform, transform);
+                m_renderer->renderTerrain(*terrain, shaderTessellation, worldTransform, transform);
 
             inFrustrumCount++;
         }
@@ -1299,7 +1316,7 @@ void engine::Scene::drawTransparentQueue(std::unique_ptr<Shader>& shader, std::u
 
             auto model = modelComponent->getModel();
             if (model && model->isEnabled())
-                m_renderer->renderModel(model, shader, worldTransform, transform);
+                m_renderer->renderModel(*model, shader, worldTransform, transform);
 
             inFrustrumCount++;
         }
@@ -1311,7 +1328,7 @@ void engine::Scene::drawTransparentQueue(std::unique_ptr<Shader>& shader, std::u
 
             auto primitive = primitiveComponent->getPrimitive();
             if (primitive && primitive->isEnabled())
-                m_renderer->renderPrimitive(primitive, shader, worldTransform, transform);
+                m_renderer->renderPrimitive(*primitive, shader, worldTransform, transform);
 
             inFrustrumCount++;
         }
@@ -1323,7 +1340,7 @@ void engine::Scene::drawTransparentQueue(std::unique_ptr<Shader>& shader, std::u
 
             auto particleSystem = particleSystemComponent->getParticleSystem();
             if (particleSystem && particleSystem->isEnabled())
-                m_renderer->renderParticleSystem(particleSystem, shader, worldTransform, transform, projection, view);
+                m_renderer->renderParticleSystem(*particleSystem, shader, worldTransform, transform, projection, view);
 
             inFrustrumCount++;
         }

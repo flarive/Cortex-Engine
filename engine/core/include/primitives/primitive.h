@@ -14,7 +14,6 @@
 #include "../misc/noncopyable.h"
 #include "../misc/ordered_map.h"
 
-//#include "../backends/opengl/render_state.h"
 #include "../backends/mesh_gpu_resource.h"
 
 #include "../transform.h"

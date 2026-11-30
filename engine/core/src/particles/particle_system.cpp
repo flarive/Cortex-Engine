@@ -62,44 +62,44 @@ void engine::ParticleSystem::geometrySetup()
 {
 	// set up vertex data (and buffer(s)) and configure vertex attributes
 	// ------------------------------------------------------------------
-	glGenVertexArrays(1, &m_VAO);
-	glGenBuffers(1, &m_VBO);
-	glGenBuffers(1, &m_EBO);
+	//glGenVertexArrays(1, &m_VAO);
+	//glGenBuffers(1, &m_VBO);
+	//glGenBuffers(1, &m_EBO);
 
-	if (m_type == ParticleSystemType::instanced)
-	{
-		glGenVertexArrays(1, &m_quadVAO);
-		glGenBuffers(1, &m_quadVBO);
-		glGenBuffers(1, &m_instanceVBO); // Generate the instanced VBO here
+	//if (m_type == ParticleSystemType::instanced)
+	//{
+	//	glGenVertexArrays(1, &m_quadVAO);
+	//	glGenBuffers(1, &m_quadVBO);
+	//	glGenBuffers(1, &m_instanceVBO); // Generate the instanced VBO here
 
-		glBindVertexArray(m_quadVAO);
+	//	glBindVertexArray(m_quadVAO);
 
-		float s = m_squareSize;
-		float quadVertices[] = {
-			// positions (x,y)      // UVs     // CCW
-			-s, -s,   0.0f, 0.0f,   // BL
-			 s, -s,   1.0f, 0.0f,   // BR
-			 s,  s,   1.0f, 1.0f,   // TR
+	//	float s = m_squareSize;
+	//	float quadVertices[] = {
+	//		// positions (x,y)      // UVs     // CCW
+	//		-s, -s,   0.0f, 0.0f,   // BL
+	//		 s, -s,   1.0f, 0.0f,   // BR
+	//		 s,  s,   1.0f, 1.0f,   // TR
 
-			-s, -s,   0.0f, 0.0f,   // BL
-			 s,  s,   1.0f, 1.0f,   // TR
-			-s,  s,   0.0f, 1.0f,   // TL
-		};
+	//		-s, -s,   0.0f, 0.0f,   // BL
+	//		 s,  s,   1.0f, 1.0f,   // TR
+	//		-s,  s,   0.0f, 1.0f,   // TL
+	//	};
 
 
-		glBindBuffer(GL_ARRAY_BUFFER, m_quadVBO);
-		glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), quadVertices, GL_STATIC_DRAW);
+	//	glBindBuffer(GL_ARRAY_BUFFER, m_quadVBO);
+	//	glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), quadVertices, GL_STATIC_DRAW);
 
-		glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
-		glEnableVertexAttribArray(0);
+	//	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
+	//	glEnableVertexAttribArray(0);
 
-		glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
-		glEnableVertexAttribArray(1);
+	//	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+	//	glEnableVertexAttribArray(1);
 
-		// Unbind the VBO and VAO
-		glBindBuffer(GL_ARRAY_BUFFER, 0);
-		glBindVertexArray(0);
-	}
+	//	// Unbind the VBO and VAO
+	//	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	//	glBindVertexArray(0);
+	//}
 }
 
 void engine::ParticleSystem::init()
@@ -303,17 +303,17 @@ void engine::ParticleSystem::basicDataPrep()
 	}
 	int* indicesData = indices.data();
 
-	if (currentDataSize > 0) {
-		glBindVertexArray(m_VAO);
-		glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-		glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec3) * currentDataSize, data, GL_DYNAMIC_DRAW);
-		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_EBO);
-		glBufferData(GL_ELEMENT_ARRAY_BUFFER, numOfSquares * 6 * sizeof(int), indicesData, GL_DYNAMIC_DRAW);
-		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 2 * sizeof(glm::vec3), (void*)0);
-		glEnableVertexAttribArray(0);
-		glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 2 * sizeof(glm::vec3), (void*)(sizeof(glm::vec3)));
-		glEnableVertexAttribArray(1);
-	}
+	//if (currentDataSize > 0) {
+	//	glBindVertexArray(m_VAO);
+	//	glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+	//	glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec3) * currentDataSize, data, GL_DYNAMIC_DRAW);
+	//	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_EBO);
+	//	glBufferData(GL_ELEMENT_ARRAY_BUFFER, numOfSquares * 6 * sizeof(int), indicesData, GL_DYNAMIC_DRAW);
+	//	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 2 * sizeof(glm::vec3), (void*)0);
+	//	glEnableVertexAttribArray(0);
+	//	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 2 * sizeof(glm::vec3), (void*)(sizeof(glm::vec3)));
+	//	glEnableVertexAttribArray(1);
+	//}
 }
 
 void engine::ParticleSystem::geometryDataPrep()
@@ -324,13 +324,13 @@ void engine::ParticleSystem::geometryDataPrep()
 
 	int numOfSquares = (currentDataSize / 8);
 
-	if (currentDataSize > 0) {
-		glBindVertexArray(m_VAO);
-		glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-		glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec3) * currentDataSize, data, GL_DYNAMIC_DRAW);
-		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
-		glEnableVertexAttribArray(0);
-	}
+	//if (currentDataSize > 0) {
+	//	glBindVertexArray(m_VAO);
+	//	glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+	//	glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec3) * currentDataSize, data, GL_DYNAMIC_DRAW);
+	//	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
+	//	glEnableVertexAttribArray(0);
+	//}
 }
 
 void engine::ParticleSystem::instancedDataPrep()

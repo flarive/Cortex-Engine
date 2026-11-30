@@ -2,6 +2,8 @@
 
 #include "renderer.h"
 
+#include "../backends/opengl/opengl_mesh_gpu_resource.h"
+
 namespace engine
 {
 	class OpenGLRenderer : public Renderer
@@ -10,16 +12,24 @@ namespace engine
 		OpenGLRenderer(GLFWwindow* window, RenderMethod method);
 		virtual ~OpenGLRenderer();
 
-		void renderModel(const std::shared_ptr<Model> model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) override;
-		void renderMesh(const std::shared_ptr<Mesh> mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix) override;
-		void renderPrimitive(const std::shared_ptr<Primitive> primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) override;
+		void uploadMesh(Mesh& mesh) override;
+		void uploadPrimitive(Primitive& primitive) override;
+
+		void renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) override;
+		void renderPrimitive(Primitive& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) override;
+
+		
 
 		// 2 special cases to get rid of
-		void renderParticleSystem(const std::shared_ptr<ParticleSystem> primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, const glm::mat4& projection, const glm::mat4& view) override;
-		void renderTerrain(const std::shared_ptr<Terrain> primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) override;
+		void uploadParticleSystem(ParticleSystem& primitive) override;
+		void uploadTerrain(Terrain& primitive) override;
 
+		void renderParticleSystem(ParticleSystem& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, const glm::mat4& projection, const glm::mat4& view) override;
+		void renderTerrain(Terrain& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) override;
+		
 
-		void uploadPrimitive(const std::shared_ptr<Primitive> primitive) override;
+		
+		
 
 
 	protected:
@@ -32,5 +42,8 @@ namespace engine
 		void setShaderCommonUniforms(std::unique_ptr<Shader>& shader, std::shared_ptr<Material>& material, ShaderType type);
 
 		static void setupVertexLayout();
+
+	private:
+		void renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix) override;
 	};
 }

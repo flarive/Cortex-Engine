@@ -21,33 +21,47 @@ void engine::VulkanRenderer::unbind(const std::vector<std::shared_ptr<Texture>>&
 {
 }
 
-void engine::VulkanRenderer::renderModel(const std::shared_ptr<Model> model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
+void engine::VulkanRenderer::renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
 {
 
 }
 
-void engine::VulkanRenderer::renderMesh(const std::shared_ptr<Mesh> mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix)
+void engine::VulkanRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix)
 {
 
 }
 
-void engine::VulkanRenderer::renderPrimitive(const std::shared_ptr<Primitive> primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
+void engine::VulkanRenderer::renderPrimitive(Primitive& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
 {
 
 }
 
-void engine::VulkanRenderer::renderParticleSystem(const std::shared_ptr<ParticleSystem> primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, const glm::mat4& projection, const glm::mat4& view)
+void engine::VulkanRenderer::renderParticleSystem(ParticleSystem& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, const glm::mat4& projection, const glm::mat4& view)
 {
 
 }
 
-void engine::VulkanRenderer::renderTerrain(const std::shared_ptr<Terrain> primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
+void engine::VulkanRenderer::renderTerrain(Terrain& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
 {
 
 }
 
+void engine::VulkanRenderer::uploadMesh(Mesh& mesh)
+{
 
-void engine::VulkanRenderer::uploadPrimitive(const std::shared_ptr<Primitive> primitive)
+}
+
+void engine::VulkanRenderer::uploadPrimitive(Primitive& primitive)
+{
+
+}
+
+void engine::VulkanRenderer::uploadParticleSystem(ParticleSystem& primitive)
+{
+    
+}
+
+void engine::VulkanRenderer::uploadTerrain(Terrain& primitive)
 {
 
 }

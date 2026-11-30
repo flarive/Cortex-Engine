@@ -1,6 +1,6 @@
 #include "../../include/renderers/opengl_renderer.h"
 
-#include "../../include/backends/opengl/opengl_mesh_gpu_resource.h"
+
 
 engine::OpenGLRenderer::OpenGLRenderer(GLFWwindow* window, RenderMethod method)
     : Renderer(window, method)
@@ -190,17 +190,17 @@ void engine::OpenGLRenderer::unbind(const std::vector<std::shared_ptr<Texture>>&
     // No need to set back to GL_TEXTURE0
 }
 
-void engine::OpenGLRenderer::renderModel(const std::shared_ptr<Model> model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
+void engine::OpenGLRenderer::renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
 {
     ShaderType type = shader->getShaderType();
 
-    model->setTransform(localTransform.getLocalPosition(), localTransform.getLocalRotation(), localTransform.getLocalScale());
+    model.setTransform(localTransform.getLocalPosition(), localTransform.getLocalRotation(), localTransform.getLocalScale());
 
     shader->use();
 
     if (type == ShaderType::BlinnPhong || type == ShaderType::PBR || type == ShaderType::DepthBufferDirectionalLights || type == ShaderType::DepthBufferPointLights)
     {
-        shader->setBool("isAnimated", model->hasBones());
+        shader->setBool("isAnimated", model.hasBones());
     }
 
     if (type == ShaderType::BlinnPhong || type == ShaderType::PBR)
@@ -210,8 +210,8 @@ void engine::OpenGLRenderer::renderModel(const std::shared_ptr<Model> model, std
 
     /*if (!m_shared_model)
     {*/
-        for (auto& mesh : model->getMeshes()) {
-            renderMesh(mesh, shader, transformMatrix);
+        for (auto& mesh : model.getMeshes()) {
+            renderMesh(*mesh, shader, transformMatrix);
         }
     //}
     //else
@@ -223,11 +223,11 @@ void engine::OpenGLRenderer::renderModel(const std::shared_ptr<Model> model, std
     //}
 }
 
-void engine::OpenGLRenderer::renderMesh(const std::shared_ptr<Mesh> mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix)
+void engine::OpenGLRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix)
 {
     ShaderType type = shader->getShaderType();
 
-    auto material = mesh->getMaterial();
+    auto material = mesh.getMaterial();
     if (!material)
         return;
 
@@ -241,8 +241,9 @@ void engine::OpenGLRenderer::renderMesh(const std::shared_ptr<Mesh> mesh, std::u
         return;
     }
 
-    if (mesh->getVAO() == 0 || mesh->getVBO() == 0) {
-        std::cerr << "VAO/VBO not initialized. Skipping draw." << std::endl;
+    auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(mesh.getGPUResource());
+    if (!resource) {
+        std::cerr << "Mesh GPU resource missing. Skipping draw." << std::endl;
         return;
     }
 
@@ -258,7 +259,7 @@ void engine::OpenGLRenderer::renderMesh(const std::shared_ptr<Mesh> mesh, std::u
                 return;
             }
 
-            mesh->handleOpacity(shader);
+            mesh.handleOpacity(shader);
             setShaderCommonUniforms(shader, material, type);
 
             // ???????????????????
@@ -272,19 +273,19 @@ void engine::OpenGLRenderer::renderMesh(const std::shared_ptr<Mesh> mesh, std::u
 
         
 
-        if (!mesh->isSkinned())
-            finalTransform *= mesh->getNodeTransform();
+        if (!mesh.isSkinned())
+            finalTransform *= mesh.getNodeTransform();
 
         shader->setMat4("model", finalTransform);
 
         if (type == ShaderType::BlinnPhong || type == ShaderType::PBR)
         {
             shader->setMat3("normalMatrix", glm::transpose(glm::inverse(glm::mat3(finalTransform))));
-            shader->setBool("hasTangents", mesh->hasTangents()); // depends on loaded model and model format
+            shader->setBool("hasTangents", mesh.hasTangents()); // depends on loaded model and model format
         }
 
         // Send to GPU
-        glBindVertexArray(mesh->getVAO());
+        glBindVertexArray(resource->vao);
         OpenGLDebug::checkGLError("glBindVertexArray.mesh");
 
 
@@ -297,7 +298,7 @@ void engine::OpenGLRenderer::renderMesh(const std::shared_ptr<Mesh> mesh, std::u
                 RenderState::disableFaceCulling();
         }
 
-        glDrawElements(GL_TRIANGLES, mesh->getIndexCount(), GL_UNSIGNED_INT, 0);
+        glDrawElements(GL_TRIANGLES, mesh.getIndexCount(), GL_UNSIGNED_INT, 0);
         OpenGLDebug::checkGLError("glDrawArrays.mesh");
 
         // re enable face culling for transparent primitives if face culling was enabled
@@ -327,11 +328,11 @@ void engine::OpenGLRenderer::renderMesh(const std::shared_ptr<Mesh> mesh, std::u
     }
 }
 
-void engine::OpenGLRenderer::renderPrimitive(const std::shared_ptr<Primitive> primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
+void engine::OpenGLRenderer::renderPrimitive(Primitive& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
 {
     ShaderType type = shader->getShaderType();
 
-    auto material = primitive->getMaterial();
+    auto material = primitive.getMaterial();
     if (!material)
         return;
 
@@ -345,28 +346,17 @@ void engine::OpenGLRenderer::renderPrimitive(const std::shared_ptr<Primitive> pr
         return;
     }
 
-    //if (primitive->getVAO() == 0 || primitive->getVBO() == 0) {
-    //    std::cerr << "VAO/VBO not initialized. Skipping draw." << std::endl;
-    //    return;
-    //}
-
-    auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive->getGPUResource());
-
-    if (!resource)
-    {
-        uploadPrimitive(primitive);
-
-        resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive->getGPUResource());
-
-        if (!resource)
-            return;
+    auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive.getGPUResource());
+    if (!resource) {
+        std::cerr << "Primitive GPU resource missing. Skipping draw." << std::endl;
+        return;
     }
 
 
     shader->use();
     OpenGLDebug::checkGLError("shader.use.primitive");
 
-    primitive->setTransform(localTransform.getLocalPosition(), localTransform.getLocalRotation(), localTransform.getLocalScale());
+    primitive.setTransform(localTransform.getLocalPosition(), localTransform.getLocalRotation(), localTransform.getLocalScale());
 
     if (material)
     {
@@ -377,11 +367,11 @@ void engine::OpenGLRenderer::renderPrimitive(const std::shared_ptr<Primitive> pr
                 return;
             }
 
-            primitive->handleOpacity(shader);
+            primitive.handleOpacity(shader);
             setShaderCommonUniforms(shader, material, type);
 
-            shader->setBool("material.canCastShadows", primitive->canCastShadows());
-            shader->setBool("material.canReceiveShadows", primitive->canReceiveShadows());
+            shader->setBool("material.canCastShadows", primitive.canCastShadows());
+            shader->setBool("material.canReceiveShadows", primitive.canReceiveShadows());
         }
     }
     
@@ -404,7 +394,7 @@ void engine::OpenGLRenderer::renderPrimitive(const std::shared_ptr<Primitive> pr
         shader->setMat3("normalMatrix", glm::transpose(glm::inverse(glm::mat3(transformMatrix))));
         shader->setBool("hasTangents", true);
         shader->setBool("isAnimated", false);
-        shader->setBool("isTessellated", primitive->isTessellated());
+        shader->setBool("isTessellated", primitive.isTessellated());
     }
 
     // Send to GPU
@@ -417,21 +407,21 @@ void engine::OpenGLRenderer::renderPrimitive(const std::shared_ptr<Primitive> pr
     if (material->isTransparent() || material->hasTransmission())
         RenderState::disableFaceCulling();
 
-    if (primitive->getTypeID() == PrimitiveType::triangle)
+    if (primitive.getTypeID() == PrimitiveType::triangle)
     {
         glDrawArrays(GL_TRIANGLES, 0, 3);
     }
-    else if (primitive->getTypeID() == PrimitiveType::plane || primitive->getTypeID() == PrimitiveType::billboard)
+    else if (primitive.getTypeID() == PrimitiveType::plane || primitive.getTypeID() == PrimitiveType::billboard)
     {
         glDrawArrays(GL_TRIANGLES, 0, 6);
     }
-    else if (primitive->getTypeID() == PrimitiveType::cube)
+    else if (primitive.getTypeID() == PrimitiveType::cube)
     {
         glDrawArrays(GL_TRIANGLES, 0, 36);
     }
-    else if (primitive->getTypeID() == PrimitiveType::sphere || primitive->getTypeID() == PrimitiveType::cone || primitive->getTypeID() == PrimitiveType::cylinder)
+    else if (primitive.getTypeID() == PrimitiveType::sphere || primitive.getTypeID() == PrimitiveType::cone || primitive.getTypeID() == PrimitiveType::cylinder)
     {
-        glDrawElements(GL_TRIANGLE_STRIP, primitive->getIndexCount(), GL_UNSIGNED_INT, 0);
+        glDrawElements(GL_TRIANGLE_STRIP, primitive.getIndexCount(), GL_UNSIGNED_INT, 0);
     }
 
 
@@ -459,11 +449,11 @@ void engine::OpenGLRenderer::renderPrimitive(const std::shared_ptr<Primitive> pr
     RenderState::setOpaque();
 }
 
-void engine::OpenGLRenderer::renderParticleSystem(const std::shared_ptr<ParticleSystem> primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, const glm::mat4& projection, const glm::mat4& view)
+void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, const glm::mat4& projection, const glm::mat4& view)
 {
     ShaderType type = shader->getShaderType();
 
-    auto material = primitive->getMaterial();
+    auto material = primitive.getMaterial();
     if (!material)
         return;
 
@@ -481,32 +471,21 @@ void engine::OpenGLRenderer::renderParticleSystem(const std::shared_ptr<Particle
         return;
     }
 
-    //if (primitive->getVAO() == 0 || primitive->getVBO() == 0) {
-    //    std::cerr << "VAO/VBO not initialized. Skipping draw." << std::endl;
-    //    return;
-    //}
-
-    auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive->getGPUResource());
-
-    if (!resource)
-    {
-        uploadPrimitive(primitive);
-
-        resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive->getGPUResource());
-
-        if (!resource)
-            return;
+    auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive.getGPUResource());
+    if (!resource) {
+        std::cerr << "ParticleSystem GPU resource missing. Skipping draw." << std::endl;
+        return;
     }
 
-    primitive->prep();
+    primitive.prep();
     
-    primitive->setTransform(localTransform.getLocalPosition(), localTransform.getLocalRotation(), localTransform.getLocalScale());
+    primitive.setTransform(localTransform.getLocalPosition(), localTransform.getLocalRotation(), localTransform.getLocalScale());
 
-    auto particleSystemType = primitive->getParticleSystemType();
+    auto particleSystemType = primitive.getParticleSystemType();
 
     if (particleSystemType == ParticleSystemType::basic)
     {
-        auto& shaderSourceBasic = primitive->getShaderSourceBasic();
+        auto& shaderSourceBasic = primitive.getShaderSourceBasic();
         
         if (!bind(shaderSourceBasic, material->getTextures(), Material::MATERIAL_BASE_UNIT, false)) {
             std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
@@ -519,7 +498,7 @@ void engine::OpenGLRenderer::renderParticleSystem(const std::shared_ptr<Particle
     }
     else if (particleSystemType == ParticleSystemType::geometry)
     {
-        auto& shaderSourceGeometry = primitive->getShaderSourceGeometry();
+        auto& shaderSourceGeometry = primitive.getShaderSourceGeometry();
 
         if (!bind(shaderSourceGeometry, material->getTextures(), Material::MATERIAL_BASE_UNIT, false)) {
             std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
@@ -529,11 +508,11 @@ void engine::OpenGLRenderer::renderParticleSystem(const std::shared_ptr<Particle
         shaderSourceGeometry->setMat4("model", transformMatrix);
         shaderSourceGeometry->setMat4("view", view);
         shaderSourceGeometry->setMat4("projection", projection);
-        shaderSourceGeometry->setFloat("squareSize", primitive->getSquareSize());
+        shaderSourceGeometry->setFloat("squareSize", primitive.getSquareSize());
     }
     else if (particleSystemType == ParticleSystemType::instanced)
     {
-        auto& shaderSourceInstance = primitive->getShaderSourceInstanced();
+        auto& shaderSourceInstance = primitive.getShaderSourceInstanced();
 
         if (!bind(shaderSourceInstance, material->getTextures(), Material::MATERIAL_BASE_UNIT, false)) {
             std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
@@ -556,11 +535,11 @@ void engine::OpenGLRenderer::renderParticleSystem(const std::shared_ptr<Particle
         glBindVertexArray(resource->vao);
         OpenGLDebug::checkGLError("glBindVertexArray");
 
-        int numOfSquares = primitive->getCurrentDataSize() / 8;
+        int numOfSquares = primitive.getCurrentDataSize() / 8;
         glDrawElements(GL_TRIANGLES, numOfSquares * 6, GL_UNSIGNED_INT, 0);
         OpenGLDebug::checkGLError("glDrawElements");
 
-        primitive->incrementDrawCalls(); // Increment for each draw call
+        primitive.incrementDrawCalls(); // Increment for each draw call
     }
     else if (particleSystemType == ParticleSystemType::geometry)
     {
@@ -568,21 +547,21 @@ void engine::OpenGLRenderer::renderParticleSystem(const std::shared_ptr<Particle
         glBindVertexArray(resource->vao);
         OpenGLDebug::checkGLError("glBindVertexArray");
 
-        glDrawArrays(GL_POINTS, 0, primitive->getCurrentDataSize());
+        glDrawArrays(GL_POINTS, 0, primitive.getCurrentDataSize());
         OpenGLDebug::checkGLError("glDrawArrays");
 
-        primitive->incrementDrawCalls(); // Increment for each draw call
+        primitive.incrementDrawCalls(); // Increment for each draw call
     }
     else if (particleSystemType == ParticleSystemType::instanced)
     {
         // Send to GPU
-        glBindVertexArray(primitive->getQuadVAO());
+        glBindVertexArray(primitive.getQuadVAO());
         OpenGLDebug::checkGLError("glBindVertexArray");
 
-        glDrawArraysInstanced(GL_TRIANGLES, 0, 6, primitive->getCurrentDataSize());
+        glDrawArraysInstanced(GL_TRIANGLES, 0, 6, primitive.getCurrentDataSize());
         OpenGLDebug::checkGLError("glDrawArraysInstanced");
 
-        primitive->incrementDrawCalls(); // Increment for each draw call
+        primitive.incrementDrawCalls(); // Increment for each draw call
     }
 
     glBindVertexArray(0);
@@ -594,11 +573,11 @@ void engine::OpenGLRenderer::renderParticleSystem(const std::shared_ptr<Particle
     RenderState::setDepthWrite(true);
 }
 
-void engine::OpenGLRenderer::renderTerrain(const std::shared_ptr<Terrain> primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
+void engine::OpenGLRenderer::renderTerrain(Terrain& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
 {
     ShaderType type = shader->getShaderType();
 
-    auto material = primitive->getMaterial();
+    auto material = primitive.getMaterial();
     if (!material)
         return;
 
@@ -612,27 +591,16 @@ void engine::OpenGLRenderer::renderTerrain(const std::shared_ptr<Terrain> primit
         return;
     }
 
-    //if (primitive->getVAO() == 0 || primitive->getVBO() == 0) {
-    //    std::cerr << "VAO/VBO not initialized. Skipping draw." << std::endl;
-    //    return;
-    //}
-
-    auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive->getGPUResource());
-
-    if (!resource)
-    {
-        uploadPrimitive(primitive);
-
-        resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive->getGPUResource());
-
-        if (!resource)
-            return;
+    auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive.getGPUResource());
+    if (!resource) {
+        std::cerr << "Terrain GPU resource missing. Skipping draw." << std::endl;
+        return;
     }
 
     shader->use();
     OpenGLDebug::checkGLError("shader.use.terrain");
 
-    primitive->setTransform(localTransform.getLocalPosition(), localTransform.getLocalRotation(), localTransform.getLocalScale());
+    primitive.setTransform(localTransform.getLocalPosition(), localTransform.getLocalRotation(), localTransform.getLocalScale());
 
     if (type == ShaderType::BlinnPhongTessellation || type == ShaderType::PBRTessellation)
     {
@@ -643,8 +611,8 @@ void engine::OpenGLRenderer::renderTerrain(const std::shared_ptr<Terrain> primit
 
         setShaderCommonUniforms(shader, material, type);
 
-        shader->setBool("material.canCastShadows", primitive->canCastShadows());
-        shader->setBool("material.canReceiveShadows", primitive->canReceiveShadows());
+        shader->setBool("material.canCastShadows", primitive.canCastShadows());
+        shader->setBool("material.canReceiveShadows", primitive.canReceiveShadows());
     }
     else if (type == ShaderType::DepthBufferDirectionalLightsTessellation)
     {
@@ -667,17 +635,17 @@ void engine::OpenGLRenderer::renderTerrain(const std::shared_ptr<Terrain> primit
     {
         shader->setBool("hasTangents", true);
         shader->setBool("isAnimated", false);
-        shader->setBool("isTessellated", primitive->isTessellated());
+        shader->setBool("isTessellated", primitive.isTessellated());
     }
 
     if (type == ShaderType::BlinnPhongTessellation || type == ShaderType::PBRTessellation || type == ShaderType::DepthBufferDirectionalLightsTessellation)
     {
-        shader->setFloat("heightFactor", primitive->getHeightFactor());
-        shader->setVec2("heightOffset", primitive->getHeightOffset());
+        shader->setFloat("heightFactor", primitive.getHeightFactor());
+        shader->setVec2("heightOffset", primitive.getHeightOffset());
 
         if (type == ShaderType::BlinnPhongTessellation || type == ShaderType::PBRTessellation)
         {
-            shader->setFloat("heightTextureSize", static_cast<float>(primitive->getTextureWidth()));
+            shader->setFloat("heightTextureSize", static_cast<float>(primitive.getTextureWidth()));
         }
     }
 
@@ -686,7 +654,7 @@ void engine::OpenGLRenderer::renderTerrain(const std::shared_ptr<Terrain> primit
     glBindVertexArray(resource->vao);
     OpenGLDebug::checkGLError("glBindVertexArray.terrain");
 
-    glDrawArrays(GL_PATCHES, 0, static_cast<GLsizei>(primitive->getVerticeCount()));
+    glDrawArrays(GL_PATCHES, 0, static_cast<GLsizei>(primitive.getVerticeCount()));
     OpenGLDebug::checkGLError("glDrawArrays.terrain");
 
     glBindVertexArray(0);
@@ -744,8 +712,7 @@ void engine::OpenGLRenderer::setShaderCommonUniforms(std::unique_ptr<Shader>& sh
     shader->setFloat("material.opacity", material->getOpacityIntensity());
 }
 
-
-void engine::OpenGLRenderer::uploadPrimitive(const std::shared_ptr<Primitive> primitive)
+void engine::OpenGLRenderer::uploadMesh(Mesh& mesh)
 {
     auto resource = std::make_shared<OpenGLMeshGPUResource>();
 
@@ -756,16 +723,54 @@ void engine::OpenGLRenderer::uploadPrimitive(const std::shared_ptr<Primitive> pr
     glBindVertexArray(resource->vao);
 
     glBindBuffer(GL_ARRAY_BUFFER, resource->vbo);
-    glBufferData(GL_ARRAY_BUFFER, primitive->getVertices().size() * sizeof(Vertex), primitive->getVertices().data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, mesh.getVertices().size() * sizeof(Vertex), mesh.getVertices().data(), GL_STATIC_DRAW);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, resource->ebo);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, primitive->getIndices().size() * sizeof(unsigned int), primitive->getIndices().data(), GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, mesh.getIndices().size() * sizeof(unsigned int), mesh.getIndices().data(), GL_STATIC_DRAW);
 
     setupVertexLayout();
 
     glBindVertexArray(0);
 
-    primitive->setGPUResource(resource);
+    mesh.setGPUResource(resource);
+
+    // TODO call mesh->setGPUResource(nullptr); to destroy the resource when mesh is unloaded
+}
+
+void engine::OpenGLRenderer::uploadPrimitive(Primitive& primitive)
+{
+    auto resource = std::make_shared<OpenGLMeshGPUResource>();
+
+    glGenVertexArrays(1, &resource->vao);
+    glGenBuffers(1, &resource->vbo);
+    glGenBuffers(1, &resource->ebo);
+
+    glBindVertexArray(resource->vao);
+
+    glBindBuffer(GL_ARRAY_BUFFER, resource->vbo);
+    glBufferData(GL_ARRAY_BUFFER, primitive.getVertices().size() * sizeof(Vertex), primitive.getVertices().data(), GL_STATIC_DRAW);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, resource->ebo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, primitive.getIndices().size() * sizeof(unsigned int), primitive.getIndices().data(), GL_STATIC_DRAW);
+
+    setupVertexLayout();
+
+    glBindVertexArray(0);
+
+    primitive.setGPUResource(resource);
+
+    // TODO call mesh->setGPUResource(nullptr); to destroy the resource when mesh is unloaded
+}
+
+
+void engine::OpenGLRenderer::uploadParticleSystem(ParticleSystem& primitive)
+{
+    
+}
+
+void engine::OpenGLRenderer::uploadTerrain(Terrain& primitive)
+{
+
 }
 
 void engine::OpenGLRenderer::setupVertexLayout()
@@ -789,10 +794,19 @@ void engine::OpenGLRenderer::setupVertexLayout()
     // Bitangent
     glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, bitangent));
     glEnableVertexAttribArray(4);
-}
 
+    // Bones ids
+    glVertexAttribIPointer(5, 4, GL_INT, sizeof(Vertex), (void*)offsetof(Vertex, boneIDs));
+    glEnableVertexAttribArray(5);
+    
+    // Bones weights
+    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, weights));
+    glEnableVertexAttribArray(6);
+}
 
 engine::OpenGLRenderer::~OpenGLRenderer()
 {
     logger.trace("OpenGLRenderer base destructor called");
+
+    // TODO delete mesh resources here
 }

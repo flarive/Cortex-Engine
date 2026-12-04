@@ -32,14 +32,6 @@ namespace engine
             return ModelType::model;
         }
 
-
-
-
-        // draws the model, and thus all its meshes
-        void draw(std::unique_ptr<Shader>& shader, const glm::mat4& projection, const glm::mat4& view, const glm::mat4& transformMatrix, Transform& localTransform);
-
-
-
         void clean();
 
         unsigned int getMeshCount() const;
@@ -60,6 +52,9 @@ namespace engine
 
 		bool isEnabled() const { return m_isEnabled; }
 		void setEnabled(bool enabled) { m_isEnabled = enabled; }
+
+
+        SharedModel* getSharedModel() const { return m_shared_model ? m_shared_model.get() : nullptr; }
 
     private:
 

@@ -32,6 +32,9 @@ std::shared_ptr<engine::Texture> engine::TextureManager::loadTexture(const std::
 {
     if (path.empty())
         return nullptr;
+
+    // should use load texture async instead !
+    logger.warn("Loading sync texture {}", FileSystemManager::getShortenedPath(path));
     
     GLuint textureID{};
     glGenTextures(1, &textureID);
@@ -550,8 +553,6 @@ GLuint engine::TextureManager::loadHDRImage(const std::string& path, bool alpha,
 
 engine::TexturePayload engine::TextureManager::loadTextureFromFile(const std::string& path, TextureFlags flags)
 {
-    logger.info("Loading texture {}", FileSystemManager::getShortenedPath(path));
-    
     int width{}, height{}, nrComponents{};
     unsigned char* data = SOIL_load_image(path.c_str(), &width, &height, &nrComponents, SOIL_LOAD_AUTO);
 

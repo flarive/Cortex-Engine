@@ -154,125 +154,7 @@ void engine::ParticleSystem::update()
 	}
 }
 
-//void engine::ParticleSystem::draw(std::unique_ptr<Shader>& shader, const glm::mat4& projection, const glm::mat4& view, const glm::mat4& transformMatrix, Transform& localTransform)
-//{
-//	//if (!m_isEnabled)
-//	//	return;
-//
-//	//ShaderType type = shader->getShaderType();
-//	//if (type != ShaderType::BlinnPhong && type != ShaderType::PBR) {
-//	//	return;
-//	//}
-//
-//	//if (!m_material || !shader->isValid()) {
-//	//	std::cerr << "Material or shader not valid. Skipping draw." << std::endl;
-//	//	return;
-//	//}
-//
-//	//if (!m_material->areAllTexturesLoaded()) {
-//	//	std::cout << "Textures not ready. Deferring draw." << std::endl;
-//	//	return;
-//	//}
-//
-//	//if (m_VAO == 0 || m_VBO == 0) {
-//	//	std::cerr << "VAO/VBO not initialized. Skipping draw." << std::endl;
-//	//	return;
-//	//}
-//
-//
-//	//prep();
-//
-//	//setTransform(localTransform.getLocalPosition(), localTransform.getLocalRotation(), localTransform.getLocalScale());
-//
-//
-//	//if (m_type == ParticleSystemType::basic)
-//	//{
-//	//	if (!m_material->bind(m_shaderSourceBasic, Material::MATERIAL_BASE_UNIT, false)) {
-//	//		std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
-//	//		return;
-//	//	}
-//
-//	//	m_shaderSourceBasic->setMat4("model", transformMatrix);
-//	//	m_shaderSourceBasic->setMat4("view", view);
-//	//	m_shaderSourceBasic->setMat4("projection", projection);
-//	//}
-//	//else if (m_type == ParticleSystemType::geometry)
-//	//{
-//	//	if (!m_material->bind(m_shaderSourceGeometry, Material::MATERIAL_BASE_UNIT, false)) {
-//	//		std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
-//	//		return;
-//	//	}
-//
-//	//	m_shaderSourceGeometry->setMat4("model", transformMatrix);
-//	//	m_shaderSourceGeometry->setMat4("view", view);
-//	//	m_shaderSourceGeometry->setMat4("projection", projection);
-//	//	m_shaderSourceGeometry->setFloat("squareSize", m_squareSize);
-//	//}
-//	//else if (m_type == ParticleSystemType::instanced)
-//	//{
-//	//	if (!m_material->bind(m_shaderSourceInstanced, Material::MATERIAL_BASE_UNIT, false)) {
-//	//		std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
-//	//		return;
-//	//	}
-//
-//	//	m_shaderSourceInstanced->setMat4("model", transformMatrix);
-//	//	m_shaderSourceInstanced->setMat4("view", view);
-//	//	m_shaderSourceInstanced->setMat4("projection", projection);
-//	//}
-//
-//	//RenderState::disableDepthMask();
-//	//RenderState::enableBlending();
-//	//RenderState::setBlendFunc(GL_SRC_ALPHA, GL_ONE);
-//
-//	//
-//	//if (m_type == ParticleSystemType::basic)
-//	//{
-//	//	// Send to GPU
-//	//	glBindVertexArray(m_VAO);
-//	//	OpenGLDebug::checkGLError("glBindVertexArray");
-//
-//	//	int numOfSquares = getCurrentDataSize() / 8;
-//	//	glDrawElements(GL_TRIANGLES, numOfSquares * 6, GL_UNSIGNED_INT, 0);
-//	//	OpenGLDebug::checkGLError("glDrawElements");
-//
-//	//	m_drawCallCount++; // Increment for each draw call
-//	//}
-//	//else if (m_type == ParticleSystemType::geometry)
-//	//{
-//	//	// Send to GPU
-//	//	glBindVertexArray(m_VAO);
-//	//	OpenGLDebug::checkGLError("glBindVertexArray");
-//
-//	//	glDrawArrays(GL_POINTS, 0, getCurrentDataSize());
-//	//	OpenGLDebug::checkGLError("glDrawArrays");
-//
-//	//	m_drawCallCount++; // Increment for each draw call
-//	//}
-//	//else if (m_type == ParticleSystemType::instanced)
-//	//{
-//	//	// Send to GPU
-//	//	glBindVertexArray(m_quadVAO);
-//	//	OpenGLDebug::checkGLError("glBindVertexArray");
-//
-//	//	glDrawArraysInstanced(GL_TRIANGLES, 0, 6, getCurrentDataSize());
-//	//	OpenGLDebug::checkGLError("glDrawArraysInstanced");
-//
-//	//	m_drawCallCount++; // Increment for each draw call
-//	//}
-//
-//	//glBindVertexArray(0);
-//	//OpenGLDebug::checkGLError("glBindVertexArray");
-//
-//	//m_material->unbind(); // Unbind textures to prevent OpenGL state retention
-//	//OpenGLDebug::checkGLError("Unbind");
-//
-//	//RenderState::setDepthWrite(true);
-//	//
-//	//// important !!!
-//	//shader->use();
-//}
-
-void engine::ParticleSystem::prep()
+void engine::ParticleSystem::generateRenderData()
 {
 	if (m_type == ParticleSystemType::basic)
 		basicDataPrep();
@@ -284,77 +166,109 @@ void engine::ParticleSystem::prep()
 
 void engine::ParticleSystem::basicDataPrep()
 {
-	std::vector<glm::vec3>  points = getDataSquarePoints();
-	int currentDataSize = getCurrentDataSize();
+	m_renderData.vertices = getDataSquarePoints();
 
-	glm::vec3* data = points.data();
+	m_renderData.indices.clear();
 
-	int numOfSquares = (currentDataSize / 8);
-	std::vector<int> indices;
-	for (int i = 0; i < numOfSquares; i++)
+	int numOfSquares = static_cast<int>(m_renderData.vertices.size()) / 8;
+
+	for (int i = 0; i < numOfSquares; ++i)
 	{
-		// CCW triangles: (0,1,2) and (2,3,0)
-		indices.push_back(i * 4 + 0);
-		indices.push_back(i * 4 + 1);
-		indices.push_back(i * 4 + 2);
-		indices.push_back(i * 4 + 2);
-		indices.push_back(i * 4 + 3);
-		indices.push_back(i * 4 + 0);
-	}
-	int* indicesData = indices.data();
+		m_renderData.indices.push_back(i * 4 + 0);
+		m_renderData.indices.push_back(i * 4 + 1);
+		m_renderData.indices.push_back(i * 4 + 2);
 
-	//if (currentDataSize > 0) {
-	//	glBindVertexArray(m_VAO);
-	//	glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-	//	glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec3) * currentDataSize, data, GL_DYNAMIC_DRAW);
-	//	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_EBO);
-	//	glBufferData(GL_ELEMENT_ARRAY_BUFFER, numOfSquares * 6 * sizeof(int), indicesData, GL_DYNAMIC_DRAW);
-	//	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 2 * sizeof(glm::vec3), (void*)0);
-	//	glEnableVertexAttribArray(0);
-	//	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 2 * sizeof(glm::vec3), (void*)(sizeof(glm::vec3)));
-	//	glEnableVertexAttribArray(1);
-	//}
+		m_renderData.indices.push_back(i * 4 + 2);
+		m_renderData.indices.push_back(i * 4 + 3);
+		m_renderData.indices.push_back(i * 4 + 0);
+	}
 }
+
+//void engine::ParticleSystem::basicDataPrep()
+//{
+//	std::vector<glm::vec3>  points = getDataSquarePoints();
+//	int currentDataSize = getCurrentDataSize();
+//
+//	glm::vec3* data = points.data();
+//
+//	int numOfSquares = (currentDataSize / 8);
+//	std::vector<int> indices;
+//	for (int i = 0; i < numOfSquares; i++)
+//	{
+//		// CCW triangles: (0,1,2) and (2,3,0)
+//		indices.push_back(i * 4 + 0);
+//		indices.push_back(i * 4 + 1);
+//		indices.push_back(i * 4 + 2);
+//		indices.push_back(i * 4 + 2);
+//		indices.push_back(i * 4 + 3);
+//		indices.push_back(i * 4 + 0);
+//	}
+//	int* indicesData = indices.data();
+//
+//	//if (currentDataSize > 0) {
+//	//	glBindVertexArray(m_VAO);
+//	//	glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+//	//	glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec3) * currentDataSize, data, GL_DYNAMIC_DRAW);
+//	//	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_EBO);
+//	//	glBufferData(GL_ELEMENT_ARRAY_BUFFER, numOfSquares * 6 * sizeof(int), indicesData, GL_DYNAMIC_DRAW);
+
+//	//	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 2 * sizeof(glm::vec3), (void*)0);
+//	//	glEnableVertexAttribArray(0);
+
+//	//	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 2 * sizeof(glm::vec3), (void*)(sizeof(glm::vec3)));
+//	//	glEnableVertexAttribArray(1);
+//	//}
+//}
 
 void engine::ParticleSystem::geometryDataPrep()
 {
-	std::vector<glm::vec3>  points = getDataCenterPoints();
-	glm::vec3* data = points.data();
-	int currentDataSize = getCurrentDataSize();
-
-	int numOfSquares = (currentDataSize / 8);
-
-	//if (currentDataSize > 0) {
-	//	glBindVertexArray(m_VAO);
-	//	glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-	//	glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec3) * currentDataSize, data, GL_DYNAMIC_DRAW);
-	//	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
-	//	glEnableVertexAttribArray(0);
-	//}
+	m_renderData.centerPoints = getDataCenterPoints();
 }
+
+//void engine::ParticleSystem::geometryDataPrep()
+//{
+//	std::vector<glm::vec3>  points = getDataCenterPoints();
+//	glm::vec3* data = points.data();
+//	int currentDataSize = getCurrentDataSize();
+//
+//	int numOfSquares = (currentDataSize / 8);
+//
+//	//if (currentDataSize > 0) {
+//	//	glBindVertexArray(m_VAO);
+//	//	glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+//	//	glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec3) * currentDataSize, data, GL_DYNAMIC_DRAW);
+//	//	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
+//	//	glEnableVertexAttribArray(0);
+//	//}
+//}
 
 void engine::ParticleSystem::instancedDataPrep()
 {
-	std::vector<glm::vec3> points = getDataCenterPoints();
-	glm::vec3* data = points.data();
-	int currentDataSize = getCurrentDataSize();
-
-	if (currentDataSize > 0)
-	{
-		glBindVertexArray(m_quadVAO); // Bind the VAO first
-
-		glBindBuffer(GL_ARRAY_BUFFER, m_instanceVBO);
-		glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec3) * currentDataSize, data, GL_DYNAMIC_DRAW);
-
-		// Set up the vertex attribute for the instanced data
-		glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
-		glEnableVertexAttribArray(2);
-		glVertexAttribDivisor(2, 1); // Tell OpenGL this is an instanced vertex attribute
-
-		// Unbind the VBO, but keep the VAO bound
-		glBindBuffer(GL_ARRAY_BUFFER, 0);
-	}
+	m_renderData.instancePositions = getDataCenterPoints();
 }
+
+//void engine::ParticleSystem::instancedDataPrep()
+//{
+//	std::vector<glm::vec3> points = getDataCenterPoints();
+//	glm::vec3* data = points.data();
+//	int currentDataSize = getCurrentDataSize();
+//
+//	if (currentDataSize > 0)
+//	{
+//		glBindVertexArray(m_quadVAO); // Bind the VAO first
+//
+//		glBindBuffer(GL_ARRAY_BUFFER, m_instanceVBO);
+//		glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec3) * currentDataSize, data, GL_DYNAMIC_DRAW);
+//
+//		// Set up the vertex attribute for the instanced data
+//		glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
+//		glEnableVertexAttribArray(2);
+//		glVertexAttribDivisor(2, 1); // Tell OpenGL this is an instanced vertex attribute
+//
+//		// Unbind the VBO, but keep the VAO bound
+//		glBindBuffer(GL_ARRAY_BUFFER, 0);
+//	}
+//}
 
 void engine::ParticleSystem::destroyParticle(unsigned int index)
 {
@@ -481,10 +395,10 @@ void engine::ParticleSystem::getSquareFromCenter(glm::vec3 center)
 	m_squarePoints[3] = center + glm::vec3(-d, d, 0); // TL
 }
 
-int engine::ParticleSystem::getCurrentDataSize()
-{
-	return m_currentDataSize;
-}
+//int engine::ParticleSystem::getCurrentDataSize()
+//{
+//	return m_currentDataSize;
+//}
 
 std::vector<std::string> engine::ParticleSystem::getModesList()
 {
@@ -510,8 +424,8 @@ void engine::ParticleSystem::setModeAtIndex(unsigned short index)
 		m_type = ParticleSystemType::geometry;
 	else if (index == 2)
 		m_type = ParticleSystemType::instanced;
-
-	m_type = ParticleSystemType::basic;
+	else
+		m_type = ParticleSystemType::basic;
 
 	reSetup();
 }

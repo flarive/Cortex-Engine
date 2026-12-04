@@ -31,15 +31,6 @@ namespace engine
         const std::vector<unsigned int>& getIndices() const { return m_indices; }
 
 
-        /*const std::vector<glm::mat4>& getBindPoseMatrices() const { return m_bindPoseMatrices; }
-        const glm::mat4& getBindPoseMatrice(int index) const { return m_bindPoseMatrices[index]; }
-        void setBindPoseMatrices(const std::vector<glm::mat4>& matrice) { m_bindPoseMatrices = matrice; }*/
-
-        
-
-        //const bool hasBones() const { return m_hasBones; }
-        //void setHasBones(bool hasBones) { m_hasBones = hasBones; }
-
         const bool hasAnimations() const { return m_hasAnimations; }
         void setHasAnimations(bool hasAnimations) { m_hasAnimations = hasAnimations; }
 
@@ -59,10 +50,6 @@ namespace engine
         const bool isSkinned() const { return m_isSkinned; }
 
 
-        //const unsigned int getVAO() const { return m_VAO; }
-        //const unsigned int getVBO() const { return m_VBO; }
-        //const unsigned int getEBO() const { return m_EBO; }
-
         const unsigned int getIndexCount() const { return m_indexCount; }
 
         void handleOpacity(std::unique_ptr<Shader>& shader);
@@ -77,8 +64,8 @@ namespace engine
 
         std::string m_name{};
 
-        // render data 
-        //unsigned int m_VBO{}, m_EBO{}, m_VAO{};
+        
+        
 
         unsigned int m_indexCount{};
 
@@ -104,7 +91,6 @@ namespace engine
 
         // Bind-pose fallback
         std::vector<glm::mat4> m_bindPoseMatrices{};
-        //bool m_hasBones{ false }; // model level property, not mesh level
         bool m_isSkinned{ false }; // mesh level property
         bool m_hasAnimations{ false };
 

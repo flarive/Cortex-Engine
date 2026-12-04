@@ -13,7 +13,7 @@ namespace engine
 		void uploadMesh(Mesh& mesh) override;
 		void uploadPrimitive(Primitive& primitive) override;
 
-		void renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) override;
+		void renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, SharedModel* sharedModel) override;
 		void renderPrimitive(Primitive& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) override;
 
 		// 2 special cases to get rid of

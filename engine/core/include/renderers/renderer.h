@@ -90,7 +90,7 @@ namespace engine
 		virtual void uploadPrimitive(Primitive& primitive) = 0;
 		virtual void uploadMesh(Mesh& mesh) = 0;
 
-		virtual void renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) = 0;
+		virtual void renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, SharedModel* sharedModel) = 0;
 		virtual void renderPrimitive(Primitive& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) = 0;
 
 		

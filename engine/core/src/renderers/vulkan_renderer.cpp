@@ -21,7 +21,7 @@ void engine::VulkanRenderer::unbind(const std::vector<std::shared_ptr<Texture>>&
 {
 }
 
-void engine::VulkanRenderer::renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
+void engine::VulkanRenderer::renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, SharedModel* sharedModel)
 {
 
 }

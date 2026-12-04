@@ -190,7 +190,7 @@ void engine::OpenGLRenderer::unbind(const std::vector<std::shared_ptr<Texture>>&
     // No need to set back to GL_TEXTURE0
 }
 
-void engine::OpenGLRenderer::renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
+void engine::OpenGLRenderer::renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, SharedModel* sharedModel)
 {
     ShaderType type = shader->getShaderType();
 
@@ -208,19 +208,19 @@ void engine::OpenGLRenderer::renderModel(Model& model, std::unique_ptr<Shader>& 
         shader->setBool("isTessellated", false);
     }
 
-    /*if (!m_shared_model)
-    {*/
+    if (!sharedModel)
+    {
         for (auto& mesh : model.getMeshes()) {
             renderMesh(*mesh, shader, transformMatrix);
         }
-    //}
-    //else
-    //{
-    //    // shared model, loaded one time, drawn multiple times
-    //    for (auto& mesh : m_shared_model->getMeshes()) {
-    //        mesh->draw(shader, projection, view, transformMatrix);
-    //    }
-    //}
+    }
+    else
+    {
+        // shared model, loaded one time, drawn multiple times
+        for (auto& mesh : sharedModel->getMeshes()) {
+            renderMesh(*mesh, shader, transformMatrix);
+        }
+    }
 }
 
 void engine::OpenGLRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix)
@@ -476,12 +476,17 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
         std::cerr << "ParticleSystem GPU resource missing. Skipping draw." << std::endl;
         return;
     }
-
-    primitive.prep();
     
-    primitive.setTransform(localTransform.getLocalPosition(), localTransform.getLocalRotation(), localTransform.getLocalScale());
-
     auto particleSystemType = primitive.getParticleSystemType();
+
+    primitive.generateRenderData();
+
+    const auto& renderData = primitive.getRenderData();
+    updateParticleSystemBuffers(primitive, renderData);
+
+
+
+    primitive.setTransform(localTransform.getLocalPosition(), localTransform.getLocalRotation(), localTransform.getLocalScale());
 
     if (particleSystemType == ParticleSystemType::basic)
     {
@@ -535,8 +540,7 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
         glBindVertexArray(resource->vao);
         OpenGLDebug::checkGLError("glBindVertexArray");
 
-        int numOfSquares = primitive.getCurrentDataSize() / 8;
-        glDrawElements(GL_TRIANGLES, numOfSquares * 6, GL_UNSIGNED_INT, 0);
+        glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(renderData.indices.size()), GL_UNSIGNED_INT, nullptr);
         OpenGLDebug::checkGLError("glDrawElements");
 
         primitive.incrementDrawCalls(); // Increment for each draw call
@@ -547,7 +551,7 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
         glBindVertexArray(resource->vao);
         OpenGLDebug::checkGLError("glBindVertexArray");
 
-        glDrawArrays(GL_POINTS, 0, primitive.getCurrentDataSize());
+        glDrawArrays(GL_POINTS, 0, renderData.centerPoints.size());
         OpenGLDebug::checkGLError("glDrawArrays");
 
         primitive.incrementDrawCalls(); // Increment for each draw call
@@ -558,7 +562,7 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
         glBindVertexArray(primitive.getQuadVAO());
         OpenGLDebug::checkGLError("glBindVertexArray");
 
-        glDrawArraysInstanced(GL_TRIANGLES, 0, 6, primitive.getCurrentDataSize());
+        glDrawArraysInstanced(GL_TRIANGLES, 0, 6, renderData.instancePositions.size());
         OpenGLDebug::checkGLError("glDrawArraysInstanced");
 
         primitive.incrementDrawCalls(); // Increment for each draw call
@@ -762,10 +766,105 @@ void engine::OpenGLRenderer::uploadPrimitive(Primitive& primitive)
     // TODO call mesh->setGPUResource(nullptr); to destroy the resource when mesh is unloaded
 }
 
-
+// one time only !!!!!!!!!!!
 void engine::OpenGLRenderer::uploadParticleSystem(ParticleSystem& primitive)
 {
+    auto resource = std::make_shared<OpenGLMeshGPUResource>();
+
+    glGenVertexArrays(1, &resource->vao);
+    glGenBuffers(1, &resource->vbo);
+    glGenBuffers(1, &resource->ebo);
+
+    glBindVertexArray(resource->vao);
+
+    glBindBuffer(GL_ARRAY_BUFFER, resource->vbo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, resource->ebo);
+
+    switch (primitive.getParticleSystemType())
+    {
+    case ParticleSystemType::basic:
+        
+        setupParticleBasicLayout();
+        break;
+
+    case ParticleSystemType::geometry:
+        setupParticleGeometryLayout();
+        break;
+
+    case ParticleSystemType::instanced:
+        setupParticleInstancedLayout(resource->vbo);
+        break;
+    }
+
+    glBindVertexArray(0);
+
+    primitive.setGPUResource(resource);
+
+    // TODO call mesh->setGPUResource(nullptr); to destroy the resource when mesh is unloaded
+}
+
+void engine::OpenGLRenderer::updateParticleSystemBuffers(ParticleSystem& particleSystem, const ParticleRenderData& renderData)
+{
+    auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(particleSystem.getGPUResource());
     
+    if (!resource)
+        return;
+
+    switch (particleSystem.getParticleSystemType())
+    {
+        case ParticleSystemType::basic:
+        {
+            glBindVertexArray(resource->vao);
+
+            glBindBuffer(GL_ARRAY_BUFFER, resource->vbo);
+
+            glBufferData(
+                GL_ARRAY_BUFFER,
+                renderData.vertices.size() * sizeof(glm::vec3),
+                renderData.vertices.data(),
+                GL_DYNAMIC_DRAW);
+
+            glBindBuffer(
+                GL_ELEMENT_ARRAY_BUFFER,
+                resource->ebo);
+
+            glBufferData(
+                GL_ELEMENT_ARRAY_BUFFER,
+                renderData.indices.size() * sizeof(unsigned int),
+                renderData.indices.data(),
+                GL_DYNAMIC_DRAW);
+
+            break;
+        }
+
+        case ParticleSystemType::geometry:
+        {
+            glBindBuffer(GL_ARRAY_BUFFER, resource->vbo);
+
+            glBufferData(
+                GL_ARRAY_BUFFER,
+                renderData.centerPoints.size() * sizeof(glm::vec3),
+                renderData.centerPoints.data(),
+                GL_DYNAMIC_DRAW);
+
+            break;
+        }
+
+        case ParticleSystemType::instanced:
+        {
+            //glBindBuffer(
+            //    GL_ARRAY_BUFFER,
+            //    resource->instanceVBO);
+
+            //glBufferData(
+            //    GL_ARRAY_BUFFER,
+            //    renderData.instancePositions.size() * sizeof(glm::vec3),
+            //    renderData.instancePositions.data(),
+            //    GL_DYNAMIC_DRAW);
+
+            break;
+        }
+    }
 }
 
 void engine::OpenGLRenderer::uploadTerrain(Terrain& primitive)
@@ -803,6 +902,45 @@ void engine::OpenGLRenderer::setupVertexLayout()
     glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, weights));
     glEnableVertexAttribArray(6);
 }
+
+void engine::OpenGLRenderer::setupParticleBasicLayout()
+{
+
+
+
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 2 * sizeof(glm::vec3), (void*)0);
+    glEnableVertexAttribArray(0);
+
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 2 * sizeof(glm::vec3), (void*)(sizeof(glm::vec3)));
+    glEnableVertexAttribArray(1);
+}
+
+void engine::OpenGLRenderer::setupParticleGeometryLayout()
+{
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
+    glEnableVertexAttribArray(0);
+}
+
+void engine::OpenGLRenderer::setupParticleInstancedLayout(GLuint instanceVBO)
+{
+    // Attribute 0 : quad vertex position (x,y)
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+
+    // Attribute 1 : quad UV (u,v)
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+
+    // Attribute 2 : per-instance particle position
+    glBindBuffer(GL_ARRAY_BUFFER, instanceVBO);
+    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), (void*)0);
+    glEnableVertexAttribArray(2);
+
+    // Advance once per instance instead of per vertex
+    glVertexAttribDivisor(2, 1);
+}
+
 
 engine::OpenGLRenderer::~OpenGLRenderer()
 {

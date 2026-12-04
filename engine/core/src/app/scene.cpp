@@ -646,10 +646,21 @@ void engine::Scene::initEntityRecursive(const std::shared_ptr<engine::Entity>& e
         if (auto model = modelComponent->getModel())
         {
             // Upload all model meshes
-            for (auto& mesh : model->getMeshes())
+            if (auto sharedModel = model->getSharedModel())
             {
-                // upload mesh to GPU
-                getRenderer()->uploadMesh(*mesh);
+                for (auto& mesh : sharedModel->getMeshes())
+                {
+                    // upload mesh to GPU
+                    getRenderer()->uploadMesh(*mesh);
+                }
+            }
+            else
+            {
+                for (auto& mesh : model->getMeshes())
+                {
+                    // upload mesh to GPU
+                    getRenderer()->uploadMesh(*mesh);
+                }
             }
 
             if (model->hasBones() && animatorComponent == nullptr)
@@ -660,6 +671,15 @@ void engine::Scene::initEntityRecursive(const std::shared_ptr<engine::Entity>& e
                 auto bindPoseAnimatior = std::make_shared<BonesAnimator>(bindPoseAnimation);
                 entity->addComponent<AnimatorComponent>(bindPoseAnimatior);
             }
+        }
+    }
+
+    if (particleSystemComponent)
+    {
+        if (auto particleSystem = particleSystemComponent->getParticleSystem())
+        {
+            // upload primitive to GPU
+            getRenderer()->uploadParticleSystem(*particleSystem);
         }
     }
 
@@ -1227,7 +1247,7 @@ void engine::Scene::drawOpaqueQueue(std::unique_ptr<Shader>& shader, std::unique
 
             auto model = modelComponent->getModel();
             if (model && model->isEnabled())
-                m_renderer->renderModel(*model, shader, worldTransform, transform);
+                m_renderer->renderModel(*model, shader, worldTransform, transform, model->getSharedModel());
 
             inFrustrumCount++;
         }
@@ -1316,7 +1336,7 @@ void engine::Scene::drawTransparentQueue(std::unique_ptr<Shader>& shader, std::u
 
             auto model = modelComponent->getModel();
             if (model && model->isEnabled())
-                m_renderer->renderModel(*model, shader, worldTransform, transform);
+                m_renderer->renderModel(*model, shader, worldTransform, transform, model->getSharedModel());
 
             inFrustrumCount++;
         }

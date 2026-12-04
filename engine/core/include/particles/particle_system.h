@@ -21,6 +21,16 @@ namespace engine
 {
 	enum class ParticleSystemType { undefined = 0, basic = 1, geometry = 2, instanced = 3 };
 
+	struct ParticleRenderData
+	{
+		std::vector<glm::vec3> vertices;
+		std::vector<unsigned int> indices;
+
+		std::vector<glm::vec3> centerPoints;
+
+		std::vector<glm::vec3> instancePositions;
+	};
+
 	//const std::unordered_map<ParticleSystemType, std::string> ParticleSystemTypeNames = {
 	//	{ParticleSystemType::undefined, "undefined"},
 	//	{ParticleSystemType::basic, "Basic"}
@@ -41,7 +51,7 @@ namespace engine
 		
 		void initParticles(unsigned int n);
 		void destroyParticle(unsigned int index);
-		int getCurrentDataSize();
+		//int getCurrentDataSize();
 		std::vector<glm::vec3> getDataSquarePoints();
 		void getSquareFromCenter(glm::vec3 center);
 		void init();
@@ -52,7 +62,7 @@ namespace engine
 		void setup(const std::shared_ptr<Material>& material, const UvMapping& uv) override;
 
 		void update();
-		//void draw(std::unique_ptr<Shader>& shader, const glm::mat4& projection, const glm::mat4& view, const glm::mat4& transformMatrix, Transform& localTransform) override;
+
 		void clean() override;
 
 		std::vector<engine::Vertex> generateVertices() override;
@@ -87,7 +97,7 @@ namespace engine
 			return PrimitiveType::particle;
 		}
 
-		void prep();
+		void generateRenderData();
 
 		float getSquareSize() { return m_squareSize; }
 
@@ -131,16 +141,22 @@ namespace engine
 		ParticleSystemType getParticleSystemType() const { return m_type; }
 
 
-		unsigned int getQuadVAO() const { return m_quadVAO;	}
-		unsigned int getQuadVBO() const { return m_quadVBO; }
+		unsigned int getQuadVAO() const { return m_quadVAO;	} // TO REMOVE !!!!!!!!!!!!
+		unsigned int getQuadVBO() const { return m_quadVBO; } // TO REMOVE !!!!!!!!!!!!
 
-		unsigned int getInstanceVBO() const { return m_instanceVBO; }
+		unsigned int getInstanceVBO() const { return m_instanceVBO; } // TO REMOVE !!!!!!!!!!!!
 		
 
 
 		std::unique_ptr<Shader>& getShaderSourceBasic() { return m_shaderSourceBasic; }
 		std::unique_ptr<Shader>& getShaderSourceGeometry() { return m_shaderSourceGeometry; }
 		std::unique_ptr<Shader>& getShaderSourceInstanced() { return m_shaderSourceInstanced; }
+
+
+		const ParticleRenderData& getRenderData() const
+		{
+			return m_renderData;
+		}
 
 	private:
 		unsigned int m_maxParticles{};
@@ -173,11 +189,15 @@ namespace engine
 
 
 		// geometry
-		unsigned int m_quadVAO{};
-		unsigned int m_quadVBO{};
+		unsigned int m_quadVAO{}; // TO REMOVE !!!!!!!!!!!!
+		unsigned int m_quadVBO{}; // TO REMOVE !!!!!!!!!!!!
 		
 		// instanced
-		unsigned int m_instanceVBO{};
+		unsigned int m_instanceVBO{}; // TO REMOVE !!!!!!!!!!!!
+
+
+		ParticleRenderData m_renderData;
+
 
 		unsigned int m_drawCallCount{};
 

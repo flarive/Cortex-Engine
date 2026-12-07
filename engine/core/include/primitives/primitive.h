@@ -25,6 +25,13 @@ namespace engine
 {
     enum class PrimitiveType { undefined = 0, triangle = 1, cube = 2, sphere = 3, plane = 4, cylinder = 5, cone = 6, billboard = 7, terrain = 8, particle = 9 };
 
+    // CPU geometry(API - independent geometry)
+    struct PrimitiveRenderData final
+    {
+        std::vector<Vertex> vertices;
+        std::vector<unsigned int> indices;
+    };
+
 
     const std::unordered_map<PrimitiveType, std::string> PrimitiveTypeNames = {
         {PrimitiveType::undefined, "undefined"},
@@ -126,8 +133,10 @@ namespace engine
 
         const unsigned int getIndexCount() const { return m_indexCount; }
 
-		const std::vector<Vertex>& getVertices() const { return m_vertices; }
-        const std::vector<unsigned int>& getIndices() const { return m_indices; }
+		//const std::vector<Vertex>& getVertices() const { return m_vertices; }
+  //      const std::vector<unsigned int>& getIndices() const { return m_indices; }
+
+        const PrimitiveRenderData& getRenderData() const { return m_renderData; }
 
         void handleOpacity(std::unique_ptr<Shader>& shader);
 
@@ -143,8 +152,9 @@ namespace engine
         
 
         // CPU geometry (API-independent geometry)
-        std::vector<Vertex> m_vertices;
-        std::vector<unsigned int> m_indices;
+        //std::vector<Vertex> m_vertices;
+        //std::vector<unsigned int> m_indices;
+		PrimitiveRenderData m_renderData;
 
         // GPU resources
         std::shared_ptr<MeshGPUResource> m_gpuResource{};

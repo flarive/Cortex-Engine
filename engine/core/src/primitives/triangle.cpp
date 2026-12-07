@@ -47,10 +47,10 @@ void engine::Triangle::setup(const std::shared_ptr<Material>& material,
 void engine::Triangle::geometrySetup()
 {
     // === Step 1: Generate vertex data ===
-    m_vertices.clear();
-    m_indices.clear();
+    m_renderData.vertices.clear();
+    m_renderData.indices.clear();
 
-    m_vertices = generateVertices();
+    m_renderData.vertices = generateVertices();
 }
 
 std::vector<engine::Vertex> engine::Triangle::generateVertices()

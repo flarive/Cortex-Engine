@@ -27,7 +27,7 @@
 using namespace std;
 using namespace engine;
 
-using MyApp1Scene = MyScene13;
+using MyApp1Scene = MyScene1;
 
 class MyApp1 final : public OpenGLApp
 {

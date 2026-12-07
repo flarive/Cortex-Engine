@@ -38,10 +38,10 @@ void engine::Cone::setup(const std::shared_ptr<Material>& material, const UvMapp
 void engine::Cone::geometrySetup()
 {
     // === Step 1: Generate vertex data ===
-    m_vertices.clear();
-    m_indices.clear();
+    m_renderData.vertices.clear();
+    m_renderData.indices.clear();
 
-    m_vertices = generateVertices();
+    m_renderData.vertices = generateVertices();
 
     // === Step 2: Generate index data ===
     constexpr unsigned int sectorCount = 36;
@@ -52,23 +52,23 @@ void engine::Cone::geometrySetup()
         const unsigned int baseIndex = i + 1;
         const unsigned int nextIndex = (i + 1) % sectorCount + 1;
 
-        m_indices.push_back(0);          // tip
-        m_indices.push_back(nextIndex);  // next base
-        m_indices.push_back(baseIndex);  // current base
+        m_renderData.indices.push_back(0);          // tip
+        m_renderData.indices.push_back(nextIndex);  // next base
+        m_renderData.indices.push_back(baseIndex);  // current base
     }
 
     // Base indices
     const unsigned int baseCenterIndex =
-        static_cast<unsigned int>(m_vertices.size() - (sectorCount + 1));
+        static_cast<unsigned int>(m_renderData.vertices.size() - (sectorCount + 1));
 
     for (unsigned int i = 0; i < sectorCount; ++i)
     {
-        m_indices.push_back(baseCenterIndex);         // center
-        m_indices.push_back(baseCenterIndex + i + 1);
-        m_indices.push_back(baseCenterIndex + i + 2);
+        m_renderData.indices.push_back(baseCenterIndex);         // center
+        m_renderData.indices.push_back(baseCenterIndex + i + 1);
+        m_renderData.indices.push_back(baseCenterIndex + i + 2);
     }
 
-    m_indexCount = static_cast<unsigned int>(m_indices.size());
+    m_indexCount = static_cast<unsigned int>(m_renderData.indices.size());
 }
 
 std::vector<engine::Vertex> engine::Cone::generateVertices()

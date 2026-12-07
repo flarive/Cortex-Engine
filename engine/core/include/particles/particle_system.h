@@ -69,7 +69,7 @@ namespace engine
 				{"EmitterRadius", EditorProperty { "Emitter radius", getEmitterRadius(), editable, 0.0f, 10.0f, 0.1f, "%.2f"}},
 				{"LifeSpan", EditorProperty { "Life span", getLifeSpan(), editable, -1.0f, 1.0f, 0.01f, "%.2f"}},
 				{"InfiniteEmission", EditorProperty { "Infinite emission", getInfiniteEmission(), editable, 0.0f, 0.0f, 0.0f, ""}},
-				{"RenderMode", EditorProperty { "Mode", getModesList(), editable | combobox, 0.0f, 0.0f, 0.0f, "", "", [this](unsigned short index) { setModeAtIndex(index); }}}
+				{"RenderMode", EditorProperty { "Mode", getModesList(), editable | combobox, 0.0f, 0.0f, 0.0f, "", "", getModeAtIndex(), [this](unsigned short index) { setModeAtIndex(index); }}}
 			};
 		}
 
@@ -129,6 +129,7 @@ namespace engine
 
 		std::vector<std::string> getModesList();
 		void setModeAtIndex(unsigned short index);
+		unsigned int getModeAtIndex() const;
 
 
 		void incrementDrawCalls() { m_drawCallCount++;	}
@@ -167,7 +168,7 @@ namespace engine
 		Particle* m_particlesArray{};
 		glm::vec3 m_squarePoints[4];
 
-		ParticleSystemType m_type{ ParticleSystemType::instanced };
+		ParticleSystemType m_type{ ParticleSystemType::basic };
 
 
 		std::unique_ptr<Shader> m_shaderSourceBasic{};

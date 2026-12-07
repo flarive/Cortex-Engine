@@ -67,8 +67,9 @@ void engine::Primitive::handleOpacity(std::unique_ptr<Shader>& shader)
 
 void engine::Primitive::clean()
 {
-    m_vertices.clear();
-    m_indices.clear();
+    
+    m_renderData.vertices.clear();
+    m_renderData.indices.clear();
 
     //glDeleteVertexArrays(1, &m_VAO);
     //glDeleteBuffers(1, &m_VBO);

@@ -66,12 +66,12 @@ void engine::Terrain::init()
 void engine::Terrain::geometrySetup()
 {
     // === Step 1: Generate vertex data ===
-    m_vertices.clear();
-    m_indices.clear();
+    m_renderData.vertices.clear();
+    m_renderData.indices.clear();
 
-    m_vertices = generateVertices();
+    m_renderData.vertices = generateVertices();
 
-    m_verticeCount = static_cast<unsigned int>(m_vertices.size());
+    m_verticeCount = static_cast<unsigned int>(m_renderData.vertices.size());
 
     //glGenVertexArrays(1, &m_VAO);
     //glBindVertexArray(m_VAO);

@@ -37,16 +37,16 @@ void engine::Sphere::setup(const std::shared_ptr<Material>& material, const UvMa
 void engine::Sphere::geometrySetup()
 {
     // === Step 1: Generate vertex data ===
-    m_vertices.clear();
-    m_indices.clear();
+    m_renderData.vertices.clear();
+    m_renderData.indices.clear();
 
-    m_vertices = generateVertices();
+    m_renderData.vertices = generateVertices();
 
     // === Step 2: Generate index data ===
     constexpr unsigned int X_SEGMENTS = 64;
     constexpr unsigned int Y_SEGMENTS = 64;
 
-    m_indices.reserve(Y_SEGMENTS * (X_SEGMENTS + 1) * 2);
+    m_renderData.indices.reserve(Y_SEGMENTS * (X_SEGMENTS + 1) * 2);
 
     bool oddRow = false;
 
@@ -56,23 +56,23 @@ void engine::Sphere::geometrySetup()
         {
             for (unsigned int x = 0; x <= X_SEGMENTS; ++x)
             {
-                m_indices.push_back(y * (X_SEGMENTS + 1) + x);
-                m_indices.push_back((y + 1) * (X_SEGMENTS + 1) + x);
+                m_renderData.indices.push_back(y * (X_SEGMENTS + 1) + x);
+                m_renderData.indices.push_back((y + 1) * (X_SEGMENTS + 1) + x);
             }
         }
         else
         {
             for (int x = static_cast<int>(X_SEGMENTS); x >= 0; --x)
             {
-                m_indices.push_back((y + 1) * (X_SEGMENTS + 1) + x);
-                m_indices.push_back(y * (X_SEGMENTS + 1) + x);
+                m_renderData.indices.push_back((y + 1) * (X_SEGMENTS + 1) + x);
+                m_renderData.indices.push_back(y * (X_SEGMENTS + 1) + x);
             }
         }
 
         oddRow = !oddRow;
     }
 
-    m_indexCount = static_cast<unsigned int>(m_indices.size());
+    m_indexCount = static_cast<unsigned int>(m_renderData.indices.size());
 }
 
 std::vector<engine::Vertex> engine::Sphere::generateVertices()

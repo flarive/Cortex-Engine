@@ -26,7 +26,7 @@ namespace engine
 				{"animation_fps", EditorProperty { "FPS", getCurrentAnimation()->getFPS(), readonly }},
 				{"animation_speed", EditorProperty { "Speed", getCurrentAnimation()->getSpeedFactor(), editable | slider, 0.0f, 100.0f, 1.0f, "%.0f"}},
 				{"label_animations", EditorProperty { "Animations", 0, label }},
-				{"animations", EditorProperty { "*", getAnimationsStringList(), noheader | readonly, 0.0f, 0.0f, 0.0f, "", "", [this](unsigned short index) { this->playAnimationAtIndex(index); }}}
+				{"animations", EditorProperty { "*", getAnimationsStringList(), noheader | readonly, 0.0f, 0.0f, 0.0f, "", "", 0, [this](unsigned short index) { this->playAnimationAtIndex(index); }}}
 			};
 		}
 		std::unordered_map<std::string, std::function<void(EditorPropertyValue)>> getPropertySetters() override {

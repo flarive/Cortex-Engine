@@ -789,8 +789,10 @@ void engine::EditorHelper::renderStringVectorComboboxTable(const std::string& ke
     ImGui::Dummy(ImVec2(0, 2));
 
     // One selected index per combobox key
-    static std::unordered_map<std::string, int> selectedIndex;
-    int& currentIdx = selectedIndex[key];
+    //static std::unordered_map<std::string, int> selectedIndex;
+    //int& currentIdx = selectedIndex[key];
+
+	int currentIdx = property.selectedIndex; // using step as the current selected index
 
     // Fix index if out of range
     if (items.empty())

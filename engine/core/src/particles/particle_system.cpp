@@ -60,46 +60,6 @@ void engine::ParticleSystem::setup(const std::shared_ptr<Material>& material, co
 
 void engine::ParticleSystem::geometrySetup()
 {
-	// set up vertex data (and buffer(s)) and configure vertex attributes
-	// ------------------------------------------------------------------
-	//glGenVertexArrays(1, &m_VAO);
-	//glGenBuffers(1, &m_VBO);
-	//glGenBuffers(1, &m_EBO);
-
-	//if (m_type == ParticleSystemType::instanced)
-	//{
-	//	glGenVertexArrays(1, &m_quadVAO);
-	//	glGenBuffers(1, &m_quadVBO);
-	//	glGenBuffers(1, &m_instanceVBO); // Generate the instanced VBO here
-
-	//	glBindVertexArray(m_quadVAO);
-
-	//	float s = m_squareSize;
-	//	float quadVertices[] = {
-	//		// positions (x,y)      // UVs     // CCW
-	//		-s, -s,   0.0f, 0.0f,   // BL
-	//		 s, -s,   1.0f, 0.0f,   // BR
-	//		 s,  s,   1.0f, 1.0f,   // TR
-
-	//		-s, -s,   0.0f, 0.0f,   // BL
-	//		 s,  s,   1.0f, 1.0f,   // TR
-	//		-s,  s,   0.0f, 1.0f,   // TL
-	//	};
-
-
-	//	glBindBuffer(GL_ARRAY_BUFFER, m_quadVBO);
-	//	glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), quadVertices, GL_STATIC_DRAW);
-
-	//	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
-	//	glEnableVertexAttribArray(0);
-
-	//	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
-	//	glEnableVertexAttribArray(1);
-
-	//	// Unbind the VBO and VAO
-	//	glBindBuffer(GL_ARRAY_BUFFER, 0);
-	//	glBindVertexArray(0);
-	//}
 }
 
 void engine::ParticleSystem::init()
@@ -417,6 +377,12 @@ std::vector<engine::Vertex> engine::ParticleSystem::generateVertices()
 	// not implemented
 	return std::vector<engine::Vertex>();
 }
+
+unsigned int engine::ParticleSystem::getModeAtIndex() const
+{
+	return static_cast<unsigned int>(m_type) - 1;
+}
+
 
 void engine::ParticleSystem::setModeAtIndex(unsigned short index)
 {

@@ -771,11 +771,13 @@ void engine::OpenGLRenderer::uploadPrimitive(Primitive& primitive)
 
     glBindVertexArray(resource->vao);
 
+    const PrimitiveRenderData& renderData = primitive.getRenderData(); // Ensure render data is generated before uploading
+
     glBindBuffer(GL_ARRAY_BUFFER, resource->vbo);
-    glBufferData(GL_ARRAY_BUFFER, primitive.getVertices().size() * sizeof(Vertex), primitive.getVertices().data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, renderData.vertices.size() * sizeof(Vertex), renderData.vertices.data(), GL_STATIC_DRAW);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, resource->ebo);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, primitive.getIndices().size() * sizeof(unsigned int), primitive.getIndices().data(), GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, renderData.indices.size() * sizeof(unsigned int), renderData.indices.data(), GL_STATIC_DRAW);
 
     setupVertexLayout();
 
@@ -860,7 +862,21 @@ void engine::OpenGLRenderer::uploadParticleSystem(ParticleSystem& particleSystem
 
     case ParticleSystemType::instanced:
     {
+        float quadVertices[] =
+        {
+            // pos      // uv
+            -0.5f,-0.5f, 0.0f,0.0f,
+             0.5f,-0.5f, 1.0f,0.0f,
+             0.5f, 0.5f, 1.0f,1.0f,
+
+            -0.5f,-0.5f, 0.0f,0.0f,
+             0.5f, 0.5f, 1.0f,1.0f,
+            -0.5f, 0.5f, 0.0f,1.0f
+        };
+
         glBindBuffer(GL_ARRAY_BUFFER, gpu->vbo);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), quadVertices, GL_STATIC_DRAW);
+
         setupParticleInstancedLayout(gpu->instanceVbo);
         break;
     }

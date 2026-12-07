@@ -100,6 +100,7 @@ namespace engine
 		float step{};
 		std::string format{};
 		std::string suffix{};
+		unsigned int selectedIndex{};
 		std::function<void(unsigned short)> function{};
 	};
 

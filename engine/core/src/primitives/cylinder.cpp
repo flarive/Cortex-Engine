@@ -36,10 +36,10 @@ void engine::Cylinder::setup(const std::shared_ptr<Material>& material, const Uv
 void engine::Cylinder::geometrySetup()
 {
     // === Step 1: Generate vertex data ===
-    m_vertices.clear();
-    m_indices.clear();
+    m_renderData.vertices.clear();
+    m_renderData.indices.clear();
 
-    m_vertices = generateVertices();
+    m_renderData.vertices = generateVertices();
 
     // === Step 2: Generate index data ===
     const unsigned int sectorCount = 36;
@@ -52,37 +52,37 @@ void engine::Cylinder::geometrySetup()
         unsigned int k3 = ((i + 1) % sectorCount) * 2;
         unsigned int k4 = k3 + 1;
 
-        m_indices.push_back(k1);
-        m_indices.push_back(k2);
-        m_indices.push_back(k3);
+        m_renderData.indices.push_back(k1);
+        m_renderData.indices.push_back(k2);
+        m_renderData.indices.push_back(k3);
 
-        m_indices.push_back(k3);
-        m_indices.push_back(k2);
-        m_indices.push_back(k4);
+        m_renderData.indices.push_back(k3);
+        m_renderData.indices.push_back(k2);
+        m_renderData.indices.push_back(k4);
     }
 
     // Top cap indices
-    unsigned int topCenterIndex = static_cast<unsigned int>(m_vertices.size() - (sectorCount + 1) - (sectorCount + 2));
+    unsigned int topCenterIndex = static_cast<unsigned int>(m_renderData.vertices.size() - (sectorCount + 1) - (sectorCount + 2));
 
     for (unsigned int i = 0; i < sectorCount; ++i)
     {
-        m_indices.push_back(topCenterIndex);
-        m_indices.push_back(topCenterIndex + i + 2);
-        m_indices.push_back(topCenterIndex + i + 1);
+        m_renderData.indices.push_back(topCenterIndex);
+        m_renderData.indices.push_back(topCenterIndex + i + 2);
+        m_renderData.indices.push_back(topCenterIndex + i + 1);
     }
 
     // Bottom cap indices
     unsigned int bottomCenterIndex =
-        static_cast<unsigned int>(m_vertices.size() - (sectorCount + 1));
+        static_cast<unsigned int>(m_renderData.vertices.size() - (sectorCount + 1));
 
     for (unsigned int i = 0; i < sectorCount; ++i)
     {
-        m_indices.push_back(bottomCenterIndex);
-        m_indices.push_back(bottomCenterIndex + i + 1);
-        m_indices.push_back(bottomCenterIndex + i + 2);
+        m_renderData.indices.push_back(bottomCenterIndex);
+        m_renderData.indices.push_back(bottomCenterIndex + i + 1);
+        m_renderData.indices.push_back(bottomCenterIndex + i + 2);
     }
 
-    m_indexCount = static_cast<unsigned int>(m_indices.size());
+    m_indexCount = static_cast<unsigned int>(m_renderData.indices.size());
 }
 
 std::vector<engine::Vertex> engine::Cylinder::generateVertices()

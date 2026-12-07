@@ -124,10 +124,6 @@ namespace engine
         bool isEnabled() const { return m_isEnabled; }
         void setEnabled(bool enabled) { m_isEnabled = enabled; }
 
-        //const unsigned int getVAO() const { return m_VAO; }
-        //const unsigned int getVBO() const { return m_VBO; }
-        //const unsigned int getEBO() const { return m_EBO; }
-
         const unsigned int getIndexCount() const { return m_indexCount; }
 
 		const std::vector<Vertex>& getVertices() const { return m_vertices; }
@@ -140,8 +136,8 @@ namespace engine
 
         
     protected:
-		// OpenGL specific members
-        //unsigned int m_VBO{}, m_VAO{}, m_EBO{}; // TO REMOVE !!!!
+		
+        
         unsigned int m_indexCount{};
 
         

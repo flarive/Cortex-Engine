@@ -3,6 +3,7 @@
 #include "renderer.h"
 
 #include "../backends/opengl/opengl_mesh_gpu_resource.h"
+#include "../backends/opengl/opengl_particle_gpu_resource.h"
 
 namespace engine
 {

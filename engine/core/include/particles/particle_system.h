@@ -21,26 +21,19 @@ namespace engine
 {
 	enum class ParticleSystemType { undefined = 0, basic = 1, geometry = 2, instanced = 3 };
 
-	struct ParticleRenderData
+	// CPU geometry(API - independent geometry)
+	struct ParticleRenderData final
 	{
+		// basic
 		std::vector<glm::vec3> vertices;
 		std::vector<unsigned int> indices;
 
+		// geometry
 		std::vector<glm::vec3> centerPoints;
 
+		// instanced
 		std::vector<glm::vec3> instancePositions;
 	};
-
-	//const std::unordered_map<ParticleSystemType, std::string> ParticleSystemTypeNames = {
-	//	{ParticleSystemType::undefined, "undefined"},
-	//	{ParticleSystemType::basic, "Basic"}
-	//};
-
-	//inline std::string to_string(ParticleSystemType type) {
-	//	auto it = ParticleSystemTypeNames.find(type);
-	//	return it != ParticleSystemTypeNames.end() ? it->second : "unknown";
-	//}
-
 
 	class ParticleSystem final : public Primitive
 	{
@@ -51,7 +44,6 @@ namespace engine
 		
 		void initParticles(unsigned int n);
 		void destroyParticle(unsigned int index);
-		//int getCurrentDataSize();
 		std::vector<glm::vec3> getDataSquarePoints();
 		void getSquareFromCenter(glm::vec3 center);
 		void init();
@@ -97,6 +89,9 @@ namespace engine
 			return PrimitiveType::particle;
 		}
 
+
+
+
 		void generateRenderData();
 
 		float getSquareSize() { return m_squareSize; }
@@ -140,11 +135,6 @@ namespace engine
 
 		ParticleSystemType getParticleSystemType() const { return m_type; }
 
-
-		unsigned int getQuadVAO() const { return m_quadVAO;	} // TO REMOVE !!!!!!!!!!!!
-		unsigned int getQuadVBO() const { return m_quadVBO; } // TO REMOVE !!!!!!!!!!!!
-
-		unsigned int getInstanceVBO() const { return m_instanceVBO; } // TO REMOVE !!!!!!!!!!!!
 		
 
 
@@ -153,10 +143,7 @@ namespace engine
 		std::unique_ptr<Shader>& getShaderSourceInstanced() { return m_shaderSourceInstanced; }
 
 
-		const ParticleRenderData& getRenderData() const
-		{
-			return m_renderData;
-		}
+		const ParticleRenderData& getRenderData() const { return m_renderData;}
 
 	private:
 		unsigned int m_maxParticles{};
@@ -180,7 +167,7 @@ namespace engine
 		Particle* m_particlesArray{};
 		glm::vec3 m_squarePoints[4];
 
-		ParticleSystemType m_type = ParticleSystemType::basic;
+		ParticleSystemType m_type{ ParticleSystemType::instanced };
 
 
 		std::unique_ptr<Shader> m_shaderSourceBasic{};
@@ -188,15 +175,10 @@ namespace engine
 		std::unique_ptr<Shader> m_shaderSourceInstanced{};
 
 
-		// geometry
-		unsigned int m_quadVAO{}; // TO REMOVE !!!!!!!!!!!!
-		unsigned int m_quadVBO{}; // TO REMOVE !!!!!!!!!!!!
-		
-		// instanced
-		unsigned int m_instanceVBO{}; // TO REMOVE !!!!!!!!!!!!
-
-
+		// CPU resources
 		ParticleRenderData m_renderData;
+
+		// NO GPU resources here
 
 
 		unsigned int m_drawCallCount{};

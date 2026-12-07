@@ -1190,5 +1190,8 @@
     <ClInclude Include="core\include\backends\vulkan\vulkan_mesh_gpu_resource.h">
       <Filter>headers\core\backends\vulkan</Filter>
     </ClInclude>
+    <ClInclude Include="core\include\backends\opengl\opengl_particle_gpu_resource.h">
+      <Filter>headers\core\backends\opengl</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

@@ -102,18 +102,20 @@ void MyScene13::init()
 
 
     // particle systems
-    auto myParticleSystem = make_shared<ParticleSystem>(500, 100, 0.15f, 2.0f, -0.25f);
+    auto myParticleSystem1 = make_shared<ParticleSystem>(500, 100, 0.15f, 2.0f, -0.25f);
     if (this->getSceneSettings().method == RenderMethod::PBR) {
-        myParticleSystem->setup(make_shared<PBRMaterial>(Color(0.1f), "textures/particles/rect.jpg"), UvMapping(1.0f));
+        myParticleSystem1->setup(make_shared<PBRMaterial>(Color(0.1f), "textures/particles/rect.jpg"), UvMapping(1.0f));
     }
     else {
-        myParticleSystem->setup(make_shared<BlinnPhongMaterial>(Color(0.1f), "textures/particles/rect.jpg"), UvMapping(1.0f));
+        myParticleSystem1->setup(make_shared<BlinnPhongMaterial>(Color(0.1f), "textures/particles/rect.jpg"), UvMapping(1.0f));
     }
-    auto trsParticleSystem = Transform(vec3(-1.5f, -0.5f, 0.0f), vec3(0.4f));
-    auto entityParticleSystem = make_shared<Entity>("MyParticleSystem1");
-    entityParticleSystem->addComponent<TransformComponent>(trsParticleSystem);
-    entityParticleSystem->addComponent<ParticleSystemComponent>(myParticleSystem);
-    getEntityManager().addChild(entityParticleSystem);
+    auto trsParticleSystem1 = Transform(vec3(-1.5f, -0.5f, 0.0f), vec3(0.4f));
+    auto entityParticleSystem1 = make_shared<Entity>("MyParticleSystem1");
+    entityParticleSystem1->addComponent<TransformComponent>(trsParticleSystem1);
+    entityParticleSystem1->addComponent<ParticleSystemComponent>(myParticleSystem1);
+    getEntityManager().addChild(entityParticleSystem1);
+
+
 
     auto myParticleSystem2 = make_shared<ParticleSystem>(500, 100, 0.65f, 2.0f, -0.25f);
     if (this->getSceneSettings().method == RenderMethod::PBR) {
@@ -127,6 +129,8 @@ void MyScene13::init()
     entityParticleSystem2->addComponent<TransformComponent>(trsParticleSystem2);
     entityParticleSystem2->addComponent<ParticleSystemComponent>(myParticleSystem2);
     getEntityManager().addChild(entityParticleSystem2);
+
+
 
     auto myParticleSystem3 = make_shared<ParticleSystem>(500, 25, 0.20f, 2.0f, -0.25f);
     if (this->getSceneSettings().method == RenderMethod::PBR) {

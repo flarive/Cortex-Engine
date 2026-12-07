@@ -6,7 +6,7 @@
 
 namespace engine
 {
-    class OpenGLMeshGPUResource final : public MeshGPUResource
+    class OpenGLMeshGPUResource : public MeshGPUResource
     {
     public:
         ~OpenGLMeshGPUResource() override

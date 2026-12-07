@@ -227,7 +227,7 @@ void engine::ParticleSystem::geometryDataPrep()
 
 //void engine::ParticleSystem::geometryDataPrep()
 //{
-//	std::vector<glm::vec3>  points = getDataCenterPoints();
+//	std::vector<glm::vec3> points = getDataCenterPoints();
 //	glm::vec3* data = points.data();
 //	int currentDataSize = getCurrentDataSize();
 //

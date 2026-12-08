@@ -67,7 +67,6 @@ void engine::Terrain::geometrySetup()
 {
     // === Step 1: Generate vertex data ===
     m_renderData.vertices.clear();
-    m_renderData.indices.clear();
 
     m_renderData.vertices = generateVertices();
 

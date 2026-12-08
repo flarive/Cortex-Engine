@@ -133,9 +133,6 @@ namespace engine
 
         const unsigned int getIndexCount() const { return m_indexCount; }
 
-		//const std::vector<Vertex>& getVertices() const { return m_vertices; }
-  //      const std::vector<unsigned int>& getIndices() const { return m_indices; }
-
         const PrimitiveRenderData& getRenderData() const { return m_renderData; }
 
         void handleOpacity(std::unique_ptr<Shader>& shader);
@@ -152,11 +149,9 @@ namespace engine
         
 
         // CPU geometry (API-independent geometry)
-        //std::vector<Vertex> m_vertices;
-        //std::vector<unsigned int> m_indices;
 		PrimitiveRenderData m_renderData;
 
-        // GPU resources
+        // GPU resources (abstract)
         std::shared_ptr<MeshGPUResource> m_gpuResource{};
 
 

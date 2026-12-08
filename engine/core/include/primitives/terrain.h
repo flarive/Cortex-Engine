@@ -22,7 +22,13 @@
 
 namespace engine
 {
-    const int TERRAIN_TESSELLATION_PATCH_COUNT = 4;
+    constexpr int TERRAIN_TESSELLATION_PATCH_COUNT = 4;
+
+    // CPU geometry(API - independent geometry)
+    struct TerrainRenderData final
+    {
+        std::vector<engine::Vertex> vertices{};
+    };
     
     class Terrain final : public Primitive
 	{
@@ -85,11 +91,19 @@ namespace engine
 
         void clean() override;
 
+
+        const TerrainRenderData& getRenderData() const { return m_renderData; }
+
     private:
 
         unsigned int m_resolution{};
 
-        std::vector<engine::Vertex> m_vertices{};
+        //std::vector<engine::Vertex> m_vertices{};
+
+        // CPU resources
+        TerrainRenderData m_renderData;
+
+        // NO GPU resources here
 
        
         int m_textureWidth{};

@@ -26,4 +26,3 @@ namespace engine
         GLuint ebo{};
     };
 }
-

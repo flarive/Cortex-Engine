@@ -4,6 +4,7 @@
 
 #include "../backends/opengl/opengl_mesh_gpu_resource.h"
 #include "../backends/opengl/opengl_particle_gpu_resource.h"
+#include "../backends/opengl/opengl_terrain_gpu_resource.h"
 
 namespace engine
 {
@@ -42,11 +43,11 @@ namespace engine
 
 		void setShaderCommonUniforms(std::unique_ptr<Shader>& shader, std::shared_ptr<Material>& material, ShaderType type);
 
-		static void setupVertexLayout();
+		static void setupVertexLayout(bool withTangentsAndBitangents, bool withBonesAndWeights);
 
 		static void setupParticleBasicLayout();
 		static void setupParticleGeometryLayout();
-		static void setupParticleInstancedLayout(GLuint instanceVBO);
+		static void setupParticleInstancedLayout(GLuint instanceVBO); // TO REMOVE !!!!!!!!!!!!!!!!!!!!!!!!!!
 
 	private:
 		void renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix) override;

@@ -16,22 +16,43 @@ out Outputs{
 }GeoOut;
 
 
-void main() {
-	gl_Position = gs_in[0].dlPoint;
-	GeoOut.TexCoords = vec2(0, 0);
-	EmitVertex();
+//void main() {
+//	gl_Position = gs_in[0].dlPoint;
+//	GeoOut.TexCoords = vec2(0, 0);
+//	EmitVertex();
+//
+//	gl_Position = gs_in[0].ulPoint;
+//	GeoOut.TexCoords = vec2(0, 1);
+//	EmitVertex();
+//
+//	gl_Position = gs_in[0].drPoint;
+//	GeoOut.TexCoords = vec2(1, 0);
+//	EmitVertex();
+//
+//	gl_Position = gs_in[0].urPoint;
+//	GeoOut.TexCoords = vec2(1, 1);
+//	EmitVertex();
+//
+//	EndPrimitive();
+//}
 
-	gl_Position = gs_in[0].ulPoint;
-	GeoOut.TexCoords = vec2(0, 1);
-	EmitVertex();
+void main()
+{
+    gl_Position = gs_in[0].dlPoint;
+    GeoOut.TexCoords = vec2(0, 0);
+    EmitVertex();
 
-	gl_Position = gs_in[0].drPoint;
-	GeoOut.TexCoords = vec2(1, 0);
-	EmitVertex();
+    gl_Position = gs_in[0].drPoint;
+    GeoOut.TexCoords = vec2(1, 0);
+    EmitVertex();
 
-	gl_Position = gs_in[0].urPoint;
-	GeoOut.TexCoords = vec2(1, 1);
-	EmitVertex();
+    gl_Position = gs_in[0].ulPoint;
+    GeoOut.TexCoords = vec2(0, 1);
+    EmitVertex();
 
-	EndPrimitive();
+    gl_Position = gs_in[0].urPoint;
+    GeoOut.TexCoords = vec2(1, 1);
+    EmitVertex();
+
+    EndPrimitive();
 }

@@ -168,7 +168,7 @@ namespace engine
 		Particle* m_particlesArray{};
 		glm::vec3 m_squarePoints[4];
 
-		ParticleSystemType m_type{ ParticleSystemType::basic };
+		ParticleSystemType m_type{ ParticleSystemType::geometry };
 
 
 		std::unique_ptr<Shader> m_shaderSourceBasic{};

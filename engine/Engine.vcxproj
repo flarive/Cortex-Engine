@@ -333,6 +333,7 @@
     <ClInclude Include="core\include\backends\mesh_gpu_resource.h" />
     <ClInclude Include="core\include\backends\opengl\opengl_mesh_gpu_resource.h" />
     <ClInclude Include="core\include\backends\opengl\opengl_particle_gpu_resource.h" />
+    <ClInclude Include="core\include\backends\opengl\opengl_terrain_gpu_resource.h" />
     <ClInclude Include="core\include\backends\opengl\opengl_uniform_buffer.h" />
     <ClInclude Include="core\include\backends\vulkan\vulkan_helper.h" />
     <ClInclude Include="core\include\backends\vulkan\vulkan_mesh_gpu_resource.h" />

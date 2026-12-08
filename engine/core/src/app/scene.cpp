@@ -683,6 +683,15 @@ void engine::Scene::initEntityRecursive(const std::shared_ptr<engine::Entity>& e
         }
     }
 
+    if (terrainComponent)
+    {
+        if (auto terrain = terrainComponent->getTerrain())
+        {
+            // upload primitive to GPU
+            getRenderer()->uploadTerrain(*terrain);
+        }
+    }
+
     // init children
     for (const auto& child : entity->children)
     {

@@ -151,7 +151,7 @@ namespace engine
         // CPU geometry (API-independent geometry)
 		PrimitiveRenderData m_renderData;
 
-        // GPU resources (abstract)
+        // GPU resource (abstract)
         std::shared_ptr<MeshGPUResource> m_gpuResource{};
 
 

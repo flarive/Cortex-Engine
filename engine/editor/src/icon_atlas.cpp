@@ -4,6 +4,8 @@
 
 #include "../../core/include/singleton.h"
 
+#include "../../core/include/backends/opengl/opengel_texture_gpu_resource.h"
+
 bool engine::IconAtlas::load(const std::string& filePath, int atlasWidth, int atlasHeight)
 {
     m_atlasWidth = atlasWidth;
@@ -25,7 +27,14 @@ bool engine::IconAtlas::load(const std::string& filePath, int atlasWidth, int at
     }
 
     if (atlasTexture)
-        m_textureID = atlasTexture->id;
+    {
+        // OpenGLTextureGPUResource here why ????????????? Should not !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+        auto resource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(atlasTexture->getGPUResource());
+        if (resource)
+        {
+            m_textureID = resource->textureID;
+        }
+    }
 
     return (m_textureID != 0);
 }

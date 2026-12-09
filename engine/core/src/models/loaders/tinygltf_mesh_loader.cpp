@@ -862,7 +862,7 @@ std::string engine::GLtfMeshLoader::getTexture(const tg3_model& raw, const tg3_t
                 );
 
             // Cache
-            TextureManagerInternal::textureCache[path] = std::make_shared<Texture>(result.textureID, TextureSlot::Diffuse, path); // aaaaaaaaaaaaaaaaaaaa
+            TextureManagerInternal::textureCache[path] = std::make_shared<Texture>(result.textureID, TextureSlot::Diffuse, path);
             TextureManagerInternal::textureDataCache[path] = TextureData{ result.textureID, const_cast<unsigned char*>(data), path, result.width, result.height, result.nbComponents, result.thumbnailLevel
             };
 

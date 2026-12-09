@@ -2,15 +2,24 @@
 
 #include "../../include/common_defines.h"
 
+#include "../../include/backends/opengl/opengel_texture_gpu_resource.h"
+
+
 //engine::Texture::Texture()
 //{
 //    //logger.trace("Texture constructor called");
 //}
 
 engine::Texture::Texture(GLuint id, const TextureSlot& type, const std::string& path)
-    : id(id), type(type), path(path)
+    : type(type), path(path)
 {
     //logger.trace("Texture constructor called");
+
+    // temp !!!!!!!!!!!!!!!!!!!!! OpenGLTextureGPUResource should not be used here !!!!!!!!!!!!!!!!!!!!!!
+    auto resource = std::make_shared<OpenGLTextureGPUResource>();
+    resource->textureID = id;
+
+    m_gpuResource = resource;
 }
 
 //engine::Texture::~Texture()

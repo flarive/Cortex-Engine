@@ -95,59 +95,12 @@ std::shared_ptr<engine::Texture> engine::TextureManager::loadTexture(const std::
 
     // add to texture cache
     std::shared_ptr<Texture> texture = std::make_shared<Texture>(textureID, type, path);
+    texture->setWidth(width);
+    texture->setHeight(height);
+    texture->setNrComponents(nrComponents);
     TextureManagerInternal::textureCache[path] = texture;
 
     return texture;
-}
-
-
-/// <summary>
-/// Synchronous texture loading with extended result POUBELLE !!!!!!!!!!!!!!!!!!!!!!!!
-/// </summary>
-engine::TextureData engine::TextureManager::loadAndUploadTextureExtended(const std::string& path, TextureFlags flags)
-{
-    GLuint textureID{};
-    glGenTextures(1, &textureID);
-
-    int width{}, height{}, nrComponents{};
-    unsigned char* data = SOIL_load_image(path.c_str(), &width, &height, &nrComponents, SOIL_LOAD_AUTO);
-
-    if (hasFlag(flags, TextureFlag_InvertY))
-        flipImageVertically2(data, width, height, nrComponents);
-
-    if (data)
-    {
-        GLenum format{};
-        if (nrComponents == 1)
-            format = GL_RED;
-        else if (nrComponents == 3)
-            format = GL_RGB;
-        else if (nrComponents == 4)
-            format = GL_RGBA;
-
-        glBindTexture(GL_TEXTURE_2D, textureID);
-        glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
-
-        if (hasFlag(flags, TextureFlag_GenerateMipmaps))
-            glGenerateMipmap(GL_TEXTURE_2D);
-
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_CLAMP_TO_EDGE : GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_CLAMP_TO_EDGE : GL_REPEAT);
-
-        // filtering
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, hasFlag(flags, TextureFlag_GenerateMipmaps) ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
-
-        SOIL_free_image_data(data);
-    }
-    else
-    {
-        logger.error("Texture failed to load at path: {}", path);
-        SOIL_free_image_data(data);
-        exit(EXIT_FAILURE);
-    }
-
-    return { textureID, data, path, width, height, nrComponents, 0 };
 }
 
 /// <summary>
@@ -354,7 +307,6 @@ void engine::TextureManager::enqueueAsyncTextureCreation(const std::string& path
 
                 // replace with OpenGLTexture or VulkanTexture later
                 TextureManagerInternal::textureCache[path] = std::make_shared<Texture>(uploadResult.textureID, type, path);
-                
                 TextureManagerInternal::textureDataCache[path] = TextureData{ uploadResult.textureID, nullptr, path, payload.width, payload.height, payload.components, uploadResult.thumbnailLevel};
             }
         );
@@ -371,7 +323,7 @@ const std::shared_ptr<engine::Texture> engine::TextureManager::getTextureFromCac
 }
 
 /// <summary>
-/// Creates OpenGL Texture and uploads it to the GPU (Always Called on Main Thread)
+/// Creates OpenGL Texture and uploads it to the GPU (Always Called on Main Thread) ------------- TO REMOVE ------------------------------------------------
 /// </summary>
 engine::TextureUploadResult engine::TextureManager::createOpenGLTexture(unsigned char* data, int width, int height, int nrComponents, TextureFlags flags)
 {
@@ -666,41 +618,6 @@ engine::TextureUploadResult engine::TextureManager::loadUncompressedTexture(cons
     ubyte thumbnailLevel = level;
 
     return TextureUploadResult{ textureID, (int)width, (int)height, channels, thumbnailLevel };
-}
-
-GLuint engine::TextureManager::loadMTexture()
-{
-    GLuint texture = 0;
-    glGenTextures(1, &texture);
-    glBindTexture(GL_TEXTURE_2D, texture);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 64, 64, 0, GL_RGBA, GL_FLOAT, LTC1);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    glBindTexture(GL_TEXTURE_2D, 0);
-
-    return texture;
-}
-
-GLuint engine::TextureManager::loadLUTTexture()
-{
-    GLuint texture = 0;
-    glGenTextures(1, &texture);
-    glBindTexture(GL_TEXTURE_2D, texture);
-
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 64, 64, 0, GL_RGBA, GL_FLOAT, LTC2);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    glBindTexture(GL_TEXTURE_2D, 0);
-
-    return texture;
 }
 
 void engine::TextureManager::checkTextureIsValid(GLuint textureID)

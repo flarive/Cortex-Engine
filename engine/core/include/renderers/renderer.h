@@ -23,6 +23,7 @@
 
 #include "../misc/noncopyable.h"
 #include "../managers/log_manager.h"
+#include "../managers/texture_manager.h"
 
 
 namespace engine
@@ -102,7 +103,7 @@ namespace engine
 		virtual void renderParticleSystem(ParticleSystem& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, const glm::mat4& projection, const glm::mat4& view) = 0;
 		virtual void renderTerrain(Terrain& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) = 0;
 		
-
+		virtual TextureUploadResult uploadTexture(unsigned char* data, int width, int height, int nrComponents, TextureFlags flags) = 0;
 
 		
 		
@@ -270,6 +271,11 @@ namespace engine
 
 
 
+		virtual GLuint loadMTexture() = 0;
+		virtual GLuint loadLUTTexture() = 0;
+
+
+
 	private:
 		bool m_supportTessellation{ false };
 
@@ -282,5 +288,6 @@ namespace engine
 		void computePointLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<engine::Light> light);
 
 		virtual void renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix) = 0;
+
 	};
 }

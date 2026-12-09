@@ -3,6 +3,8 @@
 #include "../misc/noncopyable.h"
 #include "../common_defines.h"
 
+#include "../backends/texture_gpu_resource.h"
+
 namespace engine
 {
     enum TextureFlags : uint32_t
@@ -57,39 +59,45 @@ namespace engine
     class Texture : private NonCopyableButMovable
     {
     public:
-        GLuint id{};
+        //GLuint id{}; // TO REMOVE !!!!!!!!!!!!!!!!
         TextureSlot type{};
         std::string path{};
         Color color{};
         int thumbnailLevel{};   // chosen mipmap level for thumbnails
+        
         
 
 		Texture() = default;
         Texture(GLuint id, const TextureSlot& type, const std::string& path);
 		~Texture() = default;
 
+
+        
+
         // override a little NonCopyableButMovable
         Texture(Texture&&) = default;
-    };
 
-    class VulkanTexture final : public Texture
-    {
-    public:
-        VkImage image{};
-        VkDeviceMemory memory{};
-        VkImageView imageView{};
-        VkSampler sampler{};
-    };
 
-    class OpenGLTexture final : public Texture
-    {
-    
+
+        void setWidth(int width) { m_width = width; }
+        void setHeight(int height) { m_height = height; }
+        void setNrComponents(int nrComponents) { m_nrComponents = nrComponents; }
+
+        const int getWidth() const { return m_width; }
+        const int getHeight() const { return m_height; }
+        const int getNrComponents() const { return m_nrComponents; }
+
+        void setGPUResource(std::shared_ptr<TextureGPUResource> resource) { m_gpuResource = resource; }
+        std::shared_ptr<TextureGPUResource> getGPUResource() const { return m_gpuResource; }
+
+
+    private:
         
-    };
+        int m_width{};
+        int m_height{};
+        int m_nrComponents{};
 
-    //class Texture
-    //{
-    //public:
-    //    virtual ~Texture() = default;
-    //};
+        // GPU resource (abstract)
+        std::shared_ptr<TextureGPUResource> m_gpuResource{};
+    };
 }

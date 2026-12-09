@@ -6,6 +6,8 @@
 #include "../backends/opengl/opengl_particle_gpu_resource.h"
 #include "../backends/opengl/opengl_terrain_gpu_resource.h"
 
+#include "../backends/opengl/opengel_texture_gpu_resource.h"
+
 namespace engine
 {
 	class OpenGLRenderer : public Renderer
@@ -49,9 +51,16 @@ namespace engine
 		static void setupParticleGeometryLayout();
 		static void setupParticleInstancedLayout(GLuint instanceVBO); // TO REMOVE !!!!!!!!!!!!!!!!!!!!!!!!!!
 
+
+		TextureUploadResult uploadTexture(unsigned char* data, int width, int height, int nrComponents, TextureFlags flags) override;
+
+		GLuint loadMTexture() override;
+		GLuint loadLUTTexture() override;
+
 	private:
 		void renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix) override;
-
 		void updateParticleSystemBuffers(ParticleSystem& particleSystem, const ParticleRenderData& renderData);
+
+		
 	};
 }

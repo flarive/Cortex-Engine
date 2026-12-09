@@ -66,6 +66,24 @@ void engine::VulkanRenderer::uploadTerrain(Terrain& primitive)
 
 }
 
+GLuint engine::VulkanRenderer::loadMTexture()
+{
+    return 0;
+}
+
+GLuint engine::VulkanRenderer::loadLUTTexture()
+{
+    return 0;
+}
+
+/// <summary>
+/// Creates OpenGL Texture and uploads it to the GPU (Always Called on Main Thread)
+/// </summary>
+engine::TextureUploadResult engine::VulkanRenderer::uploadTexture(unsigned char* data, int width, int height, int nrComponents, TextureFlags flags)
+{
+    return TextureUploadResult();
+}
+
 engine::VulkanRenderer::~VulkanRenderer()
 {
     logger.trace("VulkanRenderer base destructor called");

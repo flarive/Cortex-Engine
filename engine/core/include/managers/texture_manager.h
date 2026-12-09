@@ -18,22 +18,22 @@ namespace engine
         KTXTexture   // KTX1 / KTX2
     };
 
-    struct TexturePayload {
+    struct TexturePayload final {
         TextureSourceType type;
 
         // Raw pixels (SOIL)
-        unsigned char* rawData = nullptr;
+        unsigned char* rawData;
 
         // KTX texture object
-        ktxTexture* ktxData = nullptr;
+        ktxTexture* ktxData;
 
-        int width = 0;
-        int height = 0;
-        int components = 0;
+        int width;
+        int height;
+        int components;
     };
 
 
-    struct TextureData {
+    struct TextureData final {
         GLuint id;
         unsigned char* data;
         std::string filePath;
@@ -80,7 +80,7 @@ namespace engine
 	public:
         // Synchronous texture loading (shouldn't be used anymore, prefer loadTextureAsync)
         static std::shared_ptr<Texture> loadTexture(const std::string& path, const TextureSlot& type, TextureFlags flags = TextureFlag_None);
-        static TextureData loadAndUploadTextureExtended(const std::string& path, TextureFlags flags = TextureFlag_None);
+        
 
 
         static GLuint createSolidColorTexture(unsigned char r, unsigned char g, unsigned char b, unsigned char a);
@@ -91,15 +91,14 @@ namespace engine
         static void requestLoadTextureAsync(TextureSlot slot, const std::string& path, bool flipY = false);
         static void enqueueAsyncTextureCreation(const std::string& path, const TextureSlot& type, TextureFlags flags = TextureFlag_InvertY | TextureFlag_GenerateMipmaps | TextureFlag_RepeatTexture);
         static void processLoadedTextures();
+        
+        // TO REMOVE !!!!!!!!!!!!!!!!!!!!!
         static TextureUploadResult createOpenGLTexture(unsigned char* data, int width, int height, int nrComponents, TextureFlags flags);
 
         static TexturePayload loadTextureFromFile(const std::string& path, TextureFlags flags = TextureFlag_None);
 
         static TextureUploadResult loadTextureFromMemory(const unsigned char* data, size_t size, const char* path, TextureFlags flags = TextureFlag_RepeatTexture | TextureFlag_GenerateMipmaps);
         static TextureUploadResult loadUncompressedTexture(const unsigned char* data, unsigned int width, unsigned int height, TextureFlags flags = TextureFlag_RepeatTexture | TextureFlag_GenerateMipmaps);
-
-        static GLuint loadMTexture();
-        static GLuint loadLUTTexture();
 
         static void checkTextureIsValid(GLuint textureID);
         

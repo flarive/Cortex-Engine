@@ -45,8 +45,7 @@ namespace engine
         virtual void loadTextures() = 0;
         virtual void loadTexturesAsync(bool flipY = false, std::function<void(bool)> texturesLoadedCallback = nullptr) = 0;
 
-        bool bind(std::unique_ptr<Shader>& shader, int baseUnit = MATERIAL_BASE_UNIT, bool resetHasTextures = true) const;
-        void unbind(int baseUnit = MATERIAL_BASE_UNIT) const;
+        // bind and unbind methods are now in the renderer
 
 
         virtual bool hasTextureMap() = 0;

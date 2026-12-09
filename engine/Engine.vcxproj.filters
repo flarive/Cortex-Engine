@@ -1193,5 +1193,14 @@
     <ClInclude Include="core\include\backends\opengl\opengl_terrain_gpu_resource.h">
       <Filter>headers\core\backends\opengl</Filter>
     </ClInclude>
+    <ClInclude Include="core\include\backends\texture_gpu_resource.h">
+      <Filter>headers\core\backends</Filter>
+    </ClInclude>
+    <ClInclude Include="core\include\backends\opengl\opengel_texture_gpu_resource.h">
+      <Filter>headers\core\backends\opengl</Filter>
+    </ClInclude>
+    <ClInclude Include="core\include\backends\vulkan\vulkan_texture_gpu_resource.h">
+      <Filter>headers\core\backends\vulkan</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

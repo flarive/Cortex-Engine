@@ -3,6 +3,8 @@
 #include "../../include/managers/texture_manager.h"
 #include "../../include/managers/log_manager.h"
 
+#include "../../include/backends/opengl/opengel_texture_gpu_resource.h"
+
 #include <tuple>
 
 std::unique_ptr<engine::Shader> engine::UISprite::m_spriteShader; // Define the static member
@@ -32,11 +34,19 @@ void engine::UISprite::setup(GLFWwindow* window, const std::string& filepath)
     m_spriteShader->use();
     m_spriteShader->setMat4("projection", projection2);
 
-    TextureData texData = TextureManager::loadAndUploadTextureExtended(filepath, TextureFlag_None);
-    
-    m_texture_id = texData.id;
-    width = texData.width;
-    height = texData.height;
+
+    std::shared_ptr<Texture> spriteTex = TextureManager::loadTexture(filepath, TextureSlot::Unknown, TextureFlag_None);
+    if (spriteTex)
+    {
+        // why OpenGLTextureGPUResource here ????????????????? Should not !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+        std::shared_ptr<OpenGLTextureGPUResource> resource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(spriteTex->getGPUResource());
+        if (!resource)
+            return;
+
+        m_texture_id = resource->textureID;
+        width = spriteTex->getWidth();
+        height = spriteTex->getHeight();
+    }
 
     initRenderData();
 }

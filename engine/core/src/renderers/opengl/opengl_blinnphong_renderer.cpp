@@ -142,8 +142,8 @@ void engine::OpenGLBlinnPhongRenderer::loadShaders()
 void engine::OpenGLBlinnPhongRenderer::initCommonTextures()
 {
     // Load LTC textures
-    LTC1Map = TextureManager::loadMTexture();
-    LTC2Map = TextureManager::loadLUTTexture();
+    LTC1Map = loadMTexture();
+    LTC2Map = loadLUTTexture();
 }
 
 void engine::OpenGLBlinnPhongRenderer::initFramebuffers(const SceneSettings& settings, int width, int height)

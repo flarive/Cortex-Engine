@@ -225,8 +225,8 @@ void engine::OpenGLPbrRenderer::loadShaders()
 void engine::OpenGLPbrRenderer::initCommonTextures()
 {
 	// Load LTC textures
-	LTC1Map = TextureManager::loadMTexture();
-	LTC2Map = TextureManager::loadLUTTexture();
+	LTC1Map = loadMTexture();
+	LTC2Map = loadLUTTexture();
 }
 
 void engine::OpenGLPbrRenderer::initFramebuffers(const SceneSettings& settings, int width, int height)

@@ -86,7 +86,6 @@ namespace engine
         
 
 		Texture() = default;
-        //Texture(GLuint id, const TextureSlot& type, const std::string& path);
         Texture(const TextureSlot& type, const std::string& path, const TextureDataNew& textureData);
 		~Texture() = default;
 

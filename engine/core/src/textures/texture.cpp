@@ -10,18 +10,6 @@
 //    //logger.trace("Texture constructor called");
 //}
 
-//engine::Texture::Texture(GLuint id, const TextureSlot& type, const std::string& path)
-//    : m_type(type), m_path(path)
-//{
-//    //logger.trace("Texture constructor called");
-//
-//    // temp !!!!!!!!!!!!!!!!!!!!! OpenGLTextureGPUResource should not be used here !!!!!!!!!!!!!!!!!!!!!!
-//    auto resource = std::make_shared<OpenGLTextureGPUResource>();
-//    resource->textureID = id;
-//
-//    m_gpuResource = resource;
-//}
-
 engine::Texture::Texture(const TextureSlot& type, const std::string& path, const TextureDataNew& textureData)
     : m_type(type), m_path(path), m_textureData(textureData)
 {
@@ -37,4 +25,3 @@ engine::Texture::Texture(const TextureSlot& type, const std::string& path, const
 //    //engine::TextureManager::textureDataCache.clear();
 //    //engine::TextureManager::textureCache.clear();
 //}
-

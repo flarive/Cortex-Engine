@@ -4,7 +4,7 @@
 
 #include "../../core/include/singleton.h"
 
-#include "../../core/include/backends/opengl/opengel_texture_gpu_resource.h"
+#include "../../core/include/backends/opengl/opengl_texture_gpu_resource.h"
 
 bool engine::IconAtlas::load(const std::string& filePath, int atlasWidth, int atlasHeight)
 {

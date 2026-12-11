@@ -6,7 +6,7 @@
 #include "../backends/opengl/opengl_particle_gpu_resource.h"
 #include "../backends/opengl/opengl_terrain_gpu_resource.h"
 
-#include "../backends/opengl/opengel_texture_gpu_resource.h"
+#include "../backends/opengl/opengl_texture_gpu_resource.h"
 
 namespace engine
 {
@@ -32,7 +32,8 @@ namespace engine
 		void renderTerrain(Terrain& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) override;
 		
 
-		
+		void uploadMeshTextures(Mesh& mesh) override;
+		void uploadPrimitiveTextures(Primitive& primitive) override;
 		
 
 
@@ -40,7 +41,7 @@ namespace engine
 		void loadShaders() override;
 
 		std::string_view getUniformSamplerName(TextureSlot type) const;
-		bool bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT, bool resetHasTextures = true) const override;
+		bool bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT, bool resetHasTextures = true) override;
 		void unbind(const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT) const override;
 
 		void setShaderCommonUniforms(std::unique_ptr<Shader>& shader, std::shared_ptr<Material>& material, ShaderType type);
@@ -52,7 +53,7 @@ namespace engine
 		static void setupParticleInstancedLayout(GLuint instanceVBO); // TO REMOVE !!!!!!!!!!!!!!!!!!!!!!!!!!
 
 
-		TextureUploadResult uploadTexture(unsigned char* data, int width, int height, int nrComponents, TextureFlags flags) override;
+		std::shared_ptr<TextureGPUResource> uploadTexture(const TextureDataNew& textureData) override;
 
 		GLuint loadMTexture() override;
 		GLuint loadLUTTexture() override;

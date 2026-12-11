@@ -64,8 +64,6 @@ namespace engine
 
 		// loop
 		void beginFrame(const SceneSettings& settings, int width, int height) override;
-		
-		
 		void renderDebug(const FrameData& frameData, const SceneSettings& settings);
 		void renderSkybox(const FrameData& frameData, const SceneSettings& settings);
 		void setupPBRPass(const engine::FrameData& frameData, const engine::SceneSettings& settings);

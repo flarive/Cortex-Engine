@@ -45,7 +45,7 @@ namespace engine
 
 
 		void loadTextures() override;
-		void loadTexturesAsync(bool flipY, std::function<void(bool)> texturesLoadedCallback) override;
+		void loadTexturesAsync(TextureFlags flags, std::function<void(bool)> texturesLoadedCallback) override;
 
 
 	private:

@@ -20,12 +20,8 @@ namespace engine
     class Material : public NonCopyable
     {
     public:
-        
-
         // Materials begin here
         static inline constexpr int MATERIAL_BASE_UNIT = 12;
-
-
         
         Material() = default;
         Material(const std::string& diffuseTexPath, const std::string& normalTexPath, const std::string& heightTexPath, const std::string& emissiveTexPath, const std::string& opacityTexPath);
@@ -43,7 +39,7 @@ namespace engine
         const std::string& getName() { return m_name; }
 
         virtual void loadTextures() = 0;
-        virtual void loadTexturesAsync(bool flipY = false, std::function<void(bool)> texturesLoadedCallback = nullptr) = 0;
+        virtual void loadTexturesAsync(TextureFlags flags = TextureFlag_None, std::function<void(bool)> texturesLoadedCallback = nullptr) = 0;
 
         // bind and unbind methods are now in the renderer
 

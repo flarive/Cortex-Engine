@@ -524,6 +524,8 @@ void engine::OpenGLPbrRenderer::restoreScreenViewport()
 
 void engine::OpenGLPbrRenderer::beginFrame(const SceneSettings& settings, int width, int height)
 {
+    TextureManager::processLoadTexturesAsync();
+
     // Bind HDR/MSAA color framebuffer
     glBindFramebuffer(GL_FRAMEBUFFER, colorFramebuffer);
     RenderState::enableDepthTest();

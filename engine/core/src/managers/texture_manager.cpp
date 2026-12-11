@@ -16,10 +16,8 @@
 
 namespace engine {
     namespace TextureManagerInternal {
-        std::unordered_map<std::string, TextureLoadResult> asyncLoadingTextureCache; // key must be the texture full absolute path
-        std::queue<std::function<void()>> textureUploadQueue;
+        std::unordered_map<std::string, AsyncTextureLoadResult> asyncLoadingTextureCache; // key must be the texture full absolute path
         std::mutex textureCacheMutex;
-        std::mutex textureQueueMutex;
         std::unordered_map<std::string, std::shared_ptr<Texture>> textureCache; // key must be the texture full absolute path
         std::unordered_map<std::string, TextureData> textureDataCache; // key must be the texture full absolute path
     }
@@ -35,9 +33,6 @@ std::shared_ptr<engine::Texture> engine::TextureManager::loadTexture(const std::
 
     // should use load texture async instead !
     logger.warn("Loading sync texture {}", FileSystemManager::getShortenedPath(path));
-    
-    GLuint textureID{};
-    glGenTextures(1, &textureID);
 
     int width{}, height{}, nrComponents{};
     unsigned char* data = SOIL_load_image(path.c_str(), &width, &height, &nrComponents, SOIL_LOAD_AUTO);
@@ -45,46 +40,17 @@ std::shared_ptr<engine::Texture> engine::TextureManager::loadTexture(const std::
     if (hasFlag(flags, TextureFlag_InvertY))
         flipImageVertically2(data, width, height, nrComponents);
 
+
+    TextureDataNew textureData{};
+
     if (data)
     {
-        // --- Formats ---------------------------------------------------------
-        // externalFormat: how the raw bytes are laid out (never sRGB enums here)
-        GLenum externalFormat{};
-        if (nrComponents == 1)      externalFormat = GL_RED;
-        else if (nrComponents == 3) externalFormat = GL_RGB;
-        else if (nrComponents == 4) externalFormat = GL_RGBA;
-        else
-        {
-            logger.error("Unsupported component count: {}", nrComponents);
-            glDeleteTextures(1, &textureID);
-            return nullptr;
-        }
-
-        // internalFormat: how the GPU stores it. Sized formats are mandatory in
-        // the core profile; sRGB variants enable hardware linearization on sample.
-        GLenum internalFormat{};
-        if (nrComponents == 1)      internalFormat = GL_R8;
-        else if (nrComponents == 3) internalFormat = hasFlag(flags, TextureFlag_sRGB) ? GL_SRGB8 : GL_RGB8;
-        else if (nrComponents == 4) internalFormat = hasFlag(flags, TextureFlag_sRGB) ? GL_SRGB8_ALPHA8 : GL_RGBA8;
-
-        // Upload texture to GPU
-        glBindTexture(GL_TEXTURE_2D, textureID);
-        glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, externalFormat, GL_UNSIGNED_BYTE, data);
-
-
-        // mipmaps
-        if (hasFlag(flags, TextureFlag_GenerateMipmaps))
-            glGenerateMipmap(GL_TEXTURE_2D);
-
-        // wrapping
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_CLAMP_TO_EDGE : GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_CLAMP_TO_EDGE : GL_REPEAT);
-
-        // filtering
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, hasFlag(flags, TextureFlag_GenerateMipmaps) ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
-
+        TextureFormat format = getTextureFormat(nrComponents);
+        const size_t imageSize = static_cast<size_t>(width) * static_cast<size_t>(height) * static_cast<size_t>(nrComponents);
+        std::vector<unsigned char> pixels = std::vector<unsigned char>(data, data + imageSize);
         SOIL_free_image_data(data);
+
+        textureData = TextureDataNew{ width, height, nrComponents, format, flags, pixels };
     }
     else
     {
@@ -94,10 +60,10 @@ std::shared_ptr<engine::Texture> engine::TextureManager::loadTexture(const std::
     }
 
     // add to texture cache
-    std::shared_ptr<Texture> texture = std::make_shared<Texture>(textureID, type, path);
-    texture->setWidth(width);
-    texture->setHeight(height);
-    texture->setNrComponents(nrComponents);
+    auto texture = std::make_shared<Texture>(type, path, textureData);
+    texture->setIsLoaded(true);
+    texture->setNeedsUpload(true);
+
     TextureManagerInternal::textureCache[path] = texture;
 
     return texture;
@@ -106,14 +72,25 @@ std::shared_ptr<engine::Texture> engine::TextureManager::loadTexture(const std::
 /// <summary>
 /// Asynchronous texture loading
 /// </summary>
-void engine::TextureManager::requestLoadTextureAsync(TextureSlot slot, const std::string& path, bool flipY)
+void engine::TextureManager::requestLoadTextureAsync(engine::TextureSlot slot, const std::string& path, TextureFlags flags, std::function<void(const std::string&, std::shared_ptr<Texture>)> callback)
 {
-    if (path.empty()) return;
+    if (path.empty())
+        return;
 
     std::lock_guard<std::mutex> lock(TextureManagerInternal::textureCacheMutex);
 
+    // Check if the texture was already loaded
+    if (TextureManagerInternal::textureCache.contains(path))
+    {
+        if (callback) {
+            callback(path, TextureManagerInternal::textureCache[path]);
+        }
+
+        return;
+    }
+
     // Check if the texture is already being loaded asynchronously
-    if (TextureManagerInternal::asyncLoadingTextureCache.find(path) != TextureManagerInternal::asyncLoadingTextureCache.end()) {
+    if (TextureManagerInternal::asyncLoadingTextureCache.contains(path)) {
         return; // Already loading
     }
 
@@ -121,7 +98,7 @@ void engine::TextureManager::requestLoadTextureAsync(TextureSlot slot, const std
 
     TextureManagerInternal::asyncLoadingTextureCache[path] =
     {
-        std::async(std::launch::async, [path, slot, flipY]() -> TexturePayload
+        std::async(std::launch::async, [path, slot, flags]() -> TexturePayload
         {
             TexturePayload payload;
 
@@ -143,6 +120,8 @@ void engine::TextureManager::requestLoadTextureAsync(TextureSlot slot, const std
                 payload.width = payload.ktxData->baseWidth;
                 payload.height = payload.ktxData->baseHeight;
                 payload.components = ktxLoader::getKTXComponents(payload.ktxData, isNormalMap(path), isHeightMap(path));
+                payload.slot = slot;
+                payload.flags = TextureFlag_None; // ???????????
 
                 return payload;
             }
@@ -164,30 +143,81 @@ void engine::TextureManager::requestLoadTextureAsync(TextureSlot slot, const std
                         payload.width = tex->width;
                         payload.height = tex->height;
                         payload.components = tex->nbComponents;
+                        payload.slot = slot;
+                        payload.flags = TextureFlag_None; // ???????????
                     }
                 }
                 else
                 {
-                    TextureFlags flags = TextureFlag_GenerateMipmaps;
-                    if (flipY)
+                    TextureFlags newFlags = TextureFlag_GenerateMipmaps; // bof !!!!!!!!!!!!!!!!!!!!!!!!
+                    if (hasFlag(flags, TextureFlag_InvertY))
                     {
-                        flags |= TextureFlag_InvertY;
+                        newFlags |= TextureFlag_InvertY;
                     }
                     if (slot == TextureSlot::Diffuse || slot == TextureSlot::Emissive)
                     {
-                        flags |= TextureFlag_sRGB; // bad naming, albedo and emissive textures are stored in sRGB
+                        newFlags |= TextureFlag_sRGB; // bad naming, albedo and emissive textures are stored in sRGB
                     }
                     
                     // External texture file
-                    payload = loadTextureFromFile(path, flags);
+                    payload = loadTextureFromFile(path, slot, newFlags);
                 }
 
                 return payload;
             }
         }),
         false,
-        {}
+        callback
     };
+}
+
+void engine::TextureManager::processLoadTexturesAsync()
+{
+    std::lock_guard<std::mutex> lock(TextureManagerInternal::textureCacheMutex);
+
+    for (auto it = TextureManagerInternal::asyncLoadingTextureCache.begin(); it != TextureManagerInternal::asyncLoadingTextureCache.end();)
+    {
+        auto& asyncResult = it->second;
+
+        if (asyncResult.future.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+        {
+            ++it;
+            continue;
+        }
+
+        try
+        {
+            TexturePayload payload = asyncResult.future.get();
+
+            const std::string texturePath = it->first;
+
+            std::vector<unsigned char> pixels;
+            if (payload.rawData)
+            {
+                const size_t imageSize = static_cast<size_t>(payload.width) * static_cast<size_t>(payload.height) * static_cast<size_t>(payload.components);
+                pixels.assign(payload.rawData, payload.rawData + imageSize);
+            }
+
+            TextureDataNew textureData { payload.width, payload.height, payload.components, getTextureFormat(payload.components), payload.flags, std::move(pixels) };
+            auto texture = std::make_shared<Texture>(payload.slot, texturePath, std::move(textureData));
+            texture->setIsLoaded(true);
+            texture->setNeedsUpload(true);
+
+            TextureManagerInternal::textureCache[texturePath] = texture;
+
+            if (asyncResult.callback)
+            {
+                asyncResult.callback(texturePath, texture);
+            }
+
+            it = TextureManagerInternal::asyncLoadingTextureCache.erase(it);
+        }
+        catch (const std::exception& e)
+        {
+            logger.error("Exception while loading texture {} : {}", FileSystemManager::getShortenedPath(it->first), e.what());
+            it = TextureManagerInternal::asyncLoadingTextureCache.erase(it);
+        }
+    }
 }
 
 void engine::TextureManager::flipImageVertically2(unsigned char* data, int width, int height, int nrComponents)
@@ -208,111 +238,6 @@ void engine::TextureManager::flipImageVertically2(unsigned char* data, int width
     }
 }
 
-/// <summary>
-/// Process Texture Creation on Main Thread
-/// </summary>
-void engine::TextureManager::processLoadedTextures()
-{
-    std::lock_guard<std::mutex> lock(TextureManagerInternal::textureQueueMutex);
-
-    while (!TextureManagerInternal::textureUploadQueue.empty())
-    {
-        TextureManagerInternal::textureUploadQueue.front()(); // Execute OpenGL task
-        TextureManagerInternal::textureUploadQueue.pop();
-    }
-}
-
-/// <summary>
-/// Enqueue Texture Creation to Run on Main Thread
-/// </summary>
-void engine::TextureManager::enqueueAsyncTextureCreation(const std::string& path, const TextureSlot& type, TextureFlags flags)
-{
-    std::lock_guard<std::mutex> lock(TextureManagerInternal::textureCacheMutex);
-
-    // 1. Check async load result exists
-    auto it = TextureManagerInternal::asyncLoadingTextureCache.find(path);
-    if (it == TextureManagerInternal::asyncLoadingTextureCache.end())
-    {
-        logger.warn("Texture future for {} not found !", FileSystemManager::getShortenedPath(path));
-        return;
-    }
-
-    TextureLoadResult& entry = it->second;
-
-    // 2. Retrieve future result once
-    if (!entry.ready)
-    {
-        if (!entry.future.valid())
-        {
-            logger.warn("Texture future for {} is invalid !", FileSystemManager::getShortenedPath(path));
-            return;
-        }
-
-        entry.result = entry.future.get();
-        entry.ready = true;
-    }
-
-    const TexturePayload& payload = entry.result;
-
-    // 3. Validate payload
-    if (payload.type == TextureSourceType::RawPixels)
-    {
-        if (!payload.rawData || payload.width == 0 || payload.height == 0)
-        {
-            logger.error("Raw texture {} failed to load !", FileSystemManager::getShortenedPath(path));
-            return;
-        }
-    }
-    else if (payload.type == TextureSourceType::KTXTexture)
-    {
-        if (!payload.ktxData)
-        {
-            logger.error("KTX texture {} failed to load !", FileSystemManager::getShortenedPath(path));
-            return;
-        }
-    }
-
-    // 4. Avoid duplicate uploads
-    if (TextureManagerInternal::textureCache.contains(path))
-        return;
-
-    // 5. Enqueue OpenGL upload on main thread
-    {
-        std::lock_guard<std::mutex> lock(TextureManagerInternal::textureQueueMutex);
-
-        TextureManagerInternal::textureUploadQueue.push(
-            [type, path, payload, flags]()
-            {
-                TextureUploadResult uploadResult{};
-
-                if (payload.type == TextureSourceType::RawPixels)
-                {
-                    uploadResult = createOpenGLTexture(
-                        payload.rawData,
-                        payload.width,
-                        payload.height,
-                        payload.components,
-                        flags
-                    );
-
-					// texture uploaded to GPU, now we can free CPU memory
-                    SOIL_free_image_data(payload.rawData);
-                }
-                else if (payload.type == TextureSourceType::KTXTexture)
-                {
-                    uploadResult = ktxLoader::uploadKTX_OpenGL(payload.ktxData);
-
-                    ktxTexture_Destroy(payload.ktxData);
-                }
-
-                // replace with OpenGLTexture or VulkanTexture later
-                TextureManagerInternal::textureCache[path] = std::make_shared<Texture>(uploadResult.textureID, type, path);
-                TextureManagerInternal::textureDataCache[path] = TextureData{ uploadResult.textureID, nullptr, path, payload.width, payload.height, payload.components, uploadResult.thumbnailLevel};
-            }
-        );
-    }
-}
-
 const std::shared_ptr<engine::Texture> engine::TextureManager::getTextureFromCache(const std::string& texturePath)
 {
     auto it = TextureManagerInternal::textureCache.find(texturePath);
@@ -320,96 +245,6 @@ const std::shared_ptr<engine::Texture> engine::TextureManager::getTextureFromCac
         return it->second;
 
     return nullptr;
-}
-
-/// <summary>
-/// Creates OpenGL Texture and uploads it to the GPU (Always Called on Main Thread) ------------- TO REMOVE ------------------------------------------------
-/// </summary>
-engine::TextureUploadResult engine::TextureManager::createOpenGLTexture(unsigned char* data, int width, int height, int nrComponents, TextureFlags flags)
-{
-    TextureUploadResult result{};
-    result.nbComponents = nrComponents;
-    result.width = width;
-    result.height = height;
-
-    if (!data)
-        return result;
-
-    GLuint textureID{};
-    glGenTextures(1, &textureID);
-    if (textureID == 0)
-    {
-        logger.error("glGenTextures failed.");
-        return result;
-    }
-    glBindTexture(GL_TEXTURE_2D, textureID);
-    result.textureID = textureID;
-
-    const bool srgb = hasFlag(flags, TextureFlag_sRGB);
-    const bool generateMipmaps = hasFlag(flags, TextureFlag_GenerateMipmaps);
-
-    // --- Formats ---------------------------------------------------------
-    // externalFormat: how the raw bytes are laid out (never sRGB enums here)
-    GLenum externalFormat{};
-    if (nrComponents == 1)      externalFormat = GL_RED;
-    else if (nrComponents == 3) externalFormat = GL_RGB;
-    else if (nrComponents == 4) externalFormat = GL_RGBA;
-    else
-    {
-        logger.error("Unsupported component count: {}", nrComponents);
-        glDeleteTextures(1, &textureID);
-        result.textureID = 0;
-        return result;
-    }
-
-    // internalFormat: how the GPU stores it. Sized formats are mandatory in
-    // the core profile; sRGB variants enable hardware linearization on sample.
-    GLenum internalFormat{};
-    if (nrComponents == 1)      internalFormat = GL_R8;
-    else if (nrComponents == 3) internalFormat = srgb ? GL_SRGB8 : GL_RGB8;
-    else if (nrComponents == 4) internalFormat = srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8;
-
-    // --- Sampler state BEFORE upload (avoids incomplete states) ----------
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, generateMipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
-
-    // Full mip chain count (base level included)
-    const int fullLevelCount = 1 + static_cast<int>(std::floor(std::log2(static_cast<float>(std::max(width, height)))));
-
-    // --- Upload ----------------------------------------------------------
-    glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, externalFormat, GL_UNSIGNED_BYTE, data);
-
-    // --- Mipmaps ---------------------------------------------------------
-    if (generateMipmaps)
-    {
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, fullLevelCount - 1);
-        glGenerateMipmap(GL_TEXTURE_2D);
-    }
-    else
-    {
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
-    }
-
-    // --- Thumbnail level (for your editor UI, does not affect the texture) -
-    int level = 0;
-    int w = width;
-    while (w > TARGET_THUMB_SIZE)
-    {
-        w >>= 1;
-        level++;
-    }
-    result.thumbnailLevel = level;
-
-    // --- Debug check ------------------------------------------------------
-#ifdef _DEBUG
-    if (glGetError() != GL_NO_ERROR)
-        logger.warn("OpenGL error after texture upload ({}x{}, {} comps).", width, height, nrComponents);
-#endif
-
-    glBindTexture(GL_TEXTURE_2D, 0);
-    return result;
 }
 
 GLuint engine::TextureManager::createSolidColorTexture(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
@@ -503,7 +338,7 @@ GLuint engine::TextureManager::loadHDRImage(const std::string& path, bool alpha,
     return textureID;
 }
 
-engine::TexturePayload engine::TextureManager::loadTextureFromFile(const std::string& path, TextureFlags flags)
+engine::TexturePayload engine::TextureManager::loadTextureFromFile(const std::string& path, const TextureSlot& slot, TextureFlags flags)
 {
     int width{}, height{}, nrComponents{};
     unsigned char* data = SOIL_load_image(path.c_str(), &width, &height, &nrComponents, SOIL_LOAD_AUTO);
@@ -512,10 +347,10 @@ engine::TexturePayload engine::TextureManager::loadTextureFromFile(const std::st
         flipImageVertically2(data, width, height, nrComponents);
 
     // SOIL_free_image_data muts be called by caller after the texture is uploaded to GPU, otherwise the texture data will be lost and the texture will be black
-    return TexturePayload{ TextureSourceType::RawPixels, data, nullptr, width, height, nrComponents };
+    return TexturePayload{ TextureSourceType::RawPixels, TextureSlot::Unknown, flags, data, nullptr, width, height, nrComponents };
 }
 
-engine::TextureUploadResult engine::TextureManager::loadTextureFromMemory(const unsigned char* data, size_t size, const char* path, TextureFlags flags)
+engine::TextureDataNew engine::TextureManager::loadTextureFromMemory(const unsigned char* data, size_t size, const char* path, TextureFlags flags)
 {
     int width = 0, height = 0, channels = 0;
 
@@ -530,94 +365,111 @@ engine::TextureUploadResult engine::TextureManager::loadTextureFromMemory(const 
     if (!image)
     {
         std::cerr << "Failed to load embedded texture from memory." << std::endl;
-        return TextureUploadResult{};
+        return TextureDataNew{};
     }
 
-    GLenum format = GL_RGB;
-    if (channels == 1)
-        format = GL_RED;
-    else if (channels == 3)
-        format = GL_RGB;
-    else if (channels == 4)
-        format = GL_RGBA;
+    //GLenum format = GL_RGB;
+    //if (channels == 1)
+    //    format = GL_RED;
+    //else if (channels == 3)
+    //    format = GL_RGB;
+    //else if (channels == 4)
+    //    format = GL_RGBA;
 
-    GLuint textureID = 0;
-    glGenTextures(1, &textureID);
+    //GLuint textureID = 0;
+    //glGenTextures(1, &textureID);
 
-    glBindTexture(GL_TEXTURE_2D, textureID);
-    glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, image);
+    //glBindTexture(GL_TEXTURE_2D, textureID);
+    //glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, image);
 
-    if (hasFlag(flags, TextureFlag_GenerateMipmaps))
-        glGenerateMipmap(GL_TEXTURE_2D);
+    //if (hasFlag(flags, TextureFlag_GenerateMipmaps))
+    //    glGenerateMipmap(GL_TEXTURE_2D);
 
-    // Texture parameters
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+    //// Texture parameters
+    //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+    //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 
-    // filtering
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, hasFlag(flags, TextureFlag_GenerateMipmaps) ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
+    //// filtering
+    //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, hasFlag(flags, TextureFlag_GenerateMipmaps) ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
 
-    // Compute thumbnail mip level (target thumbnail size = 64x64)
-    int level = 0;
-    int w = width;
+    //// Compute thumbnail mip level (target thumbnail size = 64x64)
+    //int level = 0;
+    //int w = width;
 
-    while (w > TARGET_THUMB_SIZE)
+    //while (w > TARGET_THUMB_SIZE)
+    //{
+    //    w >>= 1;   // divide by 2
+    //    level++;
+    //}
+
+    //ubyte thumbnailLevel = level;
+
+    TextureFormat format = getTextureFormat(channels);
+
+    std::vector<unsigned char> pixels;
+    if (image)
     {
-        w >>= 1;   // divide by 2
-        level++;
+        const size_t imageSize = static_cast<size_t>(width) * static_cast<size_t>(height) * static_cast<size_t>(channels);
+        pixels = std::vector<unsigned char>(image, image + imageSize);
+        SOIL_free_image_data(image);
     }
 
-    ubyte thumbnailLevel = level;
-
-    SOIL_free_image_data(image);
-
-    return TextureUploadResult{ textureID, width, height, channels, thumbnailLevel };
+    return TextureDataNew{ width, height, channels, format, flags, pixels };
 }
 
-engine::TextureUploadResult engine::TextureManager::loadUncompressedTexture(const unsigned char* data, unsigned int width, unsigned int height, TextureFlags flags)
+engine::TextureDataNew engine::TextureManager::loadUncompressedTexture(const unsigned char* data, unsigned int width, unsigned int height, TextureFlags flags)
 {
     if (!data || height == 0 || width == 0)
     {
         std::cerr << "Invalid uncompressed texture." << std::endl;
-        return TextureUploadResult{};
+        return TextureDataNew{};
     }
 
-    GLuint textureID = 0;
-    glGenTextures(1, &textureID);
-    glBindTexture(GL_TEXTURE_2D, textureID);
+    //GLuint textureID = 0;
+    //glGenTextures(1, &textureID);
+    //glBindTexture(GL_TEXTURE_2D, textureID);
 
-    // Each pixel is an aiTexel (RGBA8888)
-    //const unsigned char* pixelData = reinterpret_cast<const unsigned char*>(texture->pcData);
+    //// Each pixel is an aiTexel (RGBA8888)
+    ////const unsigned char* pixelData = reinterpret_cast<const unsigned char*>(texture->pcData);
 
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+    //glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
 
-    if (hasFlag(flags, TextureFlag_GenerateMipmaps))
-        glGenerateMipmap(GL_TEXTURE_2D);
+    //if (hasFlag(flags, TextureFlag_GenerateMipmaps))
+    //    glGenerateMipmap(GL_TEXTURE_2D);
 
-    // Texture parameters
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+    //// Texture parameters
+    //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+    //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 
-    // filtering
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, hasFlag(flags, TextureFlag_GenerateMipmaps) ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
+    //// filtering
+    //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, hasFlag(flags, TextureFlag_GenerateMipmaps) ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
 
     int channels = 4; // aiTexel is always RGBA
 
-    // Compute thumbnail mip level (target thumbnail size = 64x64)
-    int level = 0;
-    int w = width;
+    //// Compute thumbnail mip level (target thumbnail size = 64x64)
+    //int level = 0;
+    //int w = width;
 
-    while (w > TARGET_THUMB_SIZE)
+    //while (w > TARGET_THUMB_SIZE)
+    //{
+    //    w >>= 1;   // divide by 2
+    //    level++;
+    //}
+
+    //ubyte thumbnailLevel = level;
+
+    TextureFormat format = getTextureFormat(channels);
+
+    std::vector<unsigned char> pixels;
+    if (data)
     {
-        w >>= 1;   // divide by 2
-        level++;
+        const size_t imageSize = static_cast<size_t>(width) * static_cast<size_t>(height) * static_cast<size_t>(channels);
+        pixels = std::vector<unsigned char>(data, data + imageSize);
     }
 
-    ubyte thumbnailLevel = level;
-
-    return TextureUploadResult{ textureID, (int)width, (int)height, channels, thumbnailLevel };
+    return TextureDataNew{ (int)width, (int)height, channels, format, flags, pixels };
 }
 
 void engine::TextureManager::checkTextureIsValid(GLuint textureID)
@@ -639,6 +491,23 @@ const engine::TextureData* engine::TextureManager::getTextureData(const std::str
         return &it->second;
 
     return nullptr;
+}
+
+const engine::TextureFormat engine::TextureManager::getTextureFormat(int channels)
+{
+    TextureFormat format{ TextureFormat::Unknown };
+
+    if (channels == 1) {
+        format = TextureFormat::R8;
+    }
+    else if (channels == 3) {
+        format = TextureFormat::RGB8;
+    }
+    else if (channels == 4) {
+        format = TextureFormat::RGBA8;
+    }
+
+    return format;
 }
 
 bool engine::TextureManager::isNormalMap(const std::string& filename)

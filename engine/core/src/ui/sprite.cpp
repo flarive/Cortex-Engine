@@ -3,7 +3,7 @@
 #include "../../include/managers/texture_manager.h"
 #include "../../include/managers/log_manager.h"
 
-#include "../../include/backends/opengl/opengel_texture_gpu_resource.h"
+#include "../../include/backends/opengl/opengl_texture_gpu_resource.h"
 
 #include <tuple>
 
@@ -44,8 +44,8 @@ void engine::UISprite::setup(GLFWwindow* window, const std::string& filepath)
             return;
 
         m_texture_id = resource->textureID;
-        width = spriteTex->getWidth();
-        height = spriteTex->getHeight();
+        width = spriteTex->getTextureData().width;
+        height = spriteTex->getTextureData().height;
     }
 
     initRenderData();

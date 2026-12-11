@@ -52,7 +52,7 @@ void engine::OpenGLRenderer::loadShaders()
     Renderer::loadShaders();
 }
 
-bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit, bool resetHasTextures) const
+bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit, bool resetHasTextures)
 {
     static int m_maxFragUnits{};
 
@@ -63,6 +63,10 @@ bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::ve
         glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxFragUnits);
         m_maxFragUnits = maxFragUnits;
     }
+
+    // No textures to bind (not loaded yet may be ?)
+    if (textures.empty())
+        return false;
 
     // Use shader once for the whole material
     shader->use();
@@ -100,22 +104,38 @@ bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::ve
 
     for (const auto& tex : textures)
     {
-        const std::string_view uniformSamplerName = getUniformSamplerName(tex->type);
+        const std::string_view uniformSamplerName = getUniformSamplerName(tex->getType());
 
         // Example: tex.type could be "albedo", "normal", "metallic", ...
         std::string uniformName = std::format("material.{}", uniformSamplerName);
         std::string hasMapName = std::format("material.has_{}_map", uniformSamplerName);
 
-        if (tex->type == TextureSlot::Height)
+        if (tex->needsUpload())
+        {
+            // texture not uploaded yet to the GPU
+            tex->setGPUResource(uploadTexture(tex->getTextureData()));
+            tex->setNeedsUpload(false);
+        }
+
+        if (tex->getType() == TextureSlot::Height)
         {
             uniformName = std::format("materialHeight.{}", uniformSamplerName);
             hasMapName = std::format("materialHeight.has_{}_map", uniformSamplerName);
         }
 
-        
-        std::shared_ptr<OpenGLTextureGPUResource> resource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(tex->getGPUResource());
-        if (!resource)
+        auto gpuResource = tex->getGPUResource();
+        if (!gpuResource)
+        {
+            logger.error("Texture '{}' has no GPU resource", tex->getPath());
             return false;
+        }
+
+        auto resource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(gpuResource);
+        if (!resource)
+        {
+            logger.error("Texture '{}' GPU resource is not OpenGLTextureGPUResource", tex->getPath());
+            return false;
+        }
 
         // If no texture, mark false and continue (don’t change unit).
         if (resource->textureID == 0)
@@ -263,7 +283,7 @@ void engine::OpenGLRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& sha
     {
         if (type == ShaderType::BlinnPhong || type == ShaderType::PBR)
         {
-            if (!bind(shader, material->getTextures())) {
+            if (!bind(shader, material->getTextures(), Material::MATERIAL_BASE_UNIT)) {
                 std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
                 return;
             }
@@ -371,7 +391,7 @@ void engine::OpenGLRenderer::renderPrimitive(Primitive& primitive, std::unique_p
     {
         if (type == ShaderType::BlinnPhong || type == ShaderType::PBR)
         {
-            if (!bind(shader, material->getTextures())) {
+            if (!bind(shader, material->getTextures(), Material::MATERIAL_BASE_UNIT)) {
                 std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
                 return;
             }
@@ -624,7 +644,7 @@ void engine::OpenGLRenderer::renderTerrain(Terrain& primitive, std::unique_ptr<S
 
     if (type == ShaderType::BlinnPhongTessellation || type == ShaderType::PBRTessellation)
     {
-        if (!bind(shader, material->getTextures())) {
+        if (!bind(shader, material->getTextures(), Material::MATERIAL_BASE_UNIT)) {
             std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
             return;
         }
@@ -1007,94 +1027,122 @@ void engine::OpenGLRenderer::setupParticleInstancedLayout(GLuint instanceVBO)
     glVertexAttribDivisor(2, 1);
 }
 
-/// <summary>
-/// Creates OpenGL Texture and uploads it to the GPU (Always Called on Main Thread)
-/// </summary>
-engine::TextureUploadResult engine::OpenGLRenderer::uploadTexture(unsigned char* data, int width, int height, int nrComponents, TextureFlags flags)
+void engine::OpenGLRenderer::uploadMeshTextures(Mesh& mesh)
 {
-    TextureUploadResult result{};
-    result.nbComponents = nrComponents;
-    result.width = width;
-    result.height = height;
+    if (auto material = mesh.getMaterial())
+    {
+        for (auto& texture : material->getTextures())
+        {
+            if (!texture)
+                continue;
 
-    if (!data)
-        return result;
+            // Already uploaded ?
+            if (texture->getGPUResource())
+                continue;
+
+            texture->setGPUResource(uploadTexture(texture->getTextureData()));
+            texture->setNeedsUpload(false);
+        }
+    }
+}
+
+void engine::OpenGLRenderer::uploadPrimitiveTextures(Primitive& primitive)
+{
+    if (auto material = primitive.getMaterial())
+    {
+        for (auto& texture : material->getTextures())
+        {
+            if (!texture)
+                continue;
+
+            // Already uploaded ?
+            if (texture->getGPUResource())
+                continue;
+
+            texture->setGPUResource(uploadTexture(texture->getTextureData()));
+            texture->setNeedsUpload(false);
+        }
+    }
+}
+
+std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTexture(const engine::TextureDataNew& textureData)
+{
+    if (textureData.pixels.empty())
+        return nullptr;
 
     GLuint textureID{};
     glGenTextures(1, &textureID);
+
     if (textureID == 0)
     {
         logger.error("glGenTextures failed.");
-        return result;
+        return nullptr;
     }
+
     glBindTexture(GL_TEXTURE_2D, textureID);
-    result.textureID = textureID;
 
-    const bool srgb = hasFlag(flags, TextureFlag_sRGB);
-    const bool generateMipmaps = hasFlag(flags, TextureFlag_GenerateMipmaps);
+    const bool srgb = hasFlag(textureData.flags, TextureFlag_sRGB);
+    const bool generateMipmaps = hasFlag(textureData.flags, TextureFlag_GenerateMipmaps);
 
-    // --- Formats ---------------------------------------------------------
-    // externalFormat: how the raw bytes are laid out (never sRGB enums here)
     GLenum externalFormat{};
-    if (nrComponents == 1)      externalFormat = GL_RED;
-    else if (nrComponents == 3) externalFormat = GL_RGB;
-    else if (nrComponents == 4) externalFormat = GL_RGBA;
-    else
+    GLenum internalFormat{};
+
+    switch (textureData.format)
     {
-        logger.error("Unsupported component count: {}", nrComponents);
+    case TextureFormat::R8:
+        externalFormat = GL_RED;
+        internalFormat = GL_R8;
+        break;
+
+    case TextureFormat::RGB8:
+        externalFormat = GL_RGB;
+        internalFormat = srgb ? GL_SRGB8 : GL_RGB8;
+        break;
+
+    case TextureFormat::RGBA8:
+        externalFormat = GL_RGBA;
+        internalFormat = srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8;
+        break;
+
+    default:
+        logger.error("Unsupported texture format.");
         glDeleteTextures(1, &textureID);
-        result.textureID = 0;
-        return result;
+        return nullptr;
     }
 
-    // internalFormat: how the GPU stores it. Sized formats are mandatory in
-    // the core profile; sRGB variants enable hardware linearization on sample.
-    GLenum internalFormat{};
-    if (nrComponents == 1)      internalFormat = GL_R8;
-    else if (nrComponents == 3) internalFormat = srgb ? GL_SRGB8 : GL_RGB8;
-    else if (nrComponents == 4) internalFormat = srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8;
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, hasFlag(textureData.flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, hasFlag(textureData.flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 
-    // --- Sampler state BEFORE upload (avoids incomplete states) ----------
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, generateMipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
 
-    // Full mip chain count (base level included)
-    const int fullLevelCount = 1 + static_cast<int>(std::floor(std::log2(static_cast<float>(std::max(width, height)))));
+    glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, textureData.width, textureData.height, 0, externalFormat, GL_UNSIGNED_BYTE, textureData.pixels.data());
 
-    // --- Upload ----------------------------------------------------------
-    glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, externalFormat, GL_UNSIGNED_BYTE, data);
-
-    // --- Mipmaps ---------------------------------------------------------
     if (generateMipmaps)
     {
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, fullLevelCount - 1);
         glGenerateMipmap(GL_TEXTURE_2D);
+
+        const int fullLevelCount = 1 + static_cast<int>(std::floor(std::log2(static_cast<float>(std::max(textureData.width, textureData.height)))));
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, fullLevelCount - 1);
     }
     else
     {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
     }
 
-    // --- Thumbnail level (for your editor UI, does not affect the texture) -
-    int level = 0;
-    int w = width;
-    while (w > TARGET_THUMB_SIZE)
-    {
-        w >>= 1;
-        level++;
-    }
-    result.thumbnailLevel = level;
-
-    // --- Debug check ------------------------------------------------------
 #ifdef _DEBUG
     if (glGetError() != GL_NO_ERROR)
-        logger.warn("OpenGL error after texture upload ({}x{}, {} comps).", width, height, nrComponents);
+    {
+        logger.warn("OpenGL error after texture upload ({}x{}).", textureData.width, textureData.height);
+    }
 #endif
 
     glBindTexture(GL_TEXTURE_2D, 0);
-    return result;
+
+    auto resource = std::make_shared<OpenGLTextureGPUResource>();
+    resource->textureID = textureID;
+
+    return resource;
 }
 
 GLuint engine::OpenGLRenderer::loadMTexture()

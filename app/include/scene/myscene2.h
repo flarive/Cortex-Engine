@@ -12,14 +12,14 @@ private:
     const std::string FONT_PATH{ "fonts/Antonio-Regular.ttf" };
 
 
-    UIText textFPSCount{};
-    UIText textPolyCount{};
-    UIText textMeshCount{};
-    UIText textPrimitiveCount{};
+    //UIText textFPSCount{};
+    //UIText textPolyCount{};
+    //UIText textMeshCount{};
+    //UIText textPrimitiveCount{};
 
 
-    UIText textDrawnCount{};
-    UIText textTotalCount{};
+    //UIText textDrawnCount{};
+    //UIText textTotalCount{};
 
     float rotation{};
 

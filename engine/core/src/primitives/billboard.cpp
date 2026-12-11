@@ -34,7 +34,7 @@ void engine::Billboard::setup(const std::shared_ptr<Material>& material, const U
     geometrySetup(); // Geometry setup
 
     if (material && material->hasTextureMap())
-        material->loadTexturesAsync(true);
+        material->loadTexturesAsync(TextureFlag_InvertY);
 }
 
 void engine::Billboard::geometrySetup()

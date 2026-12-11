@@ -331,7 +331,7 @@
     <ClInclude Include="core\include\app\vulkan_app.h" />
     <ClInclude Include="core\include\app\vulkan_globals.h" />
     <ClInclude Include="core\include\backends\mesh_gpu_resource.h" />
-    <ClInclude Include="core\include\backends\opengl\opengel_texture_gpu_resource.h" />
+    <ClInclude Include="core\include\backends\opengl\opengl_texture_gpu_resource.h" />
     <ClInclude Include="core\include\backends\opengl\opengl_mesh_gpu_resource.h" />
     <ClInclude Include="core\include\backends\opengl\opengl_particle_gpu_resource.h" />
     <ClInclude Include="core\include\backends\opengl\opengl_terrain_gpu_resource.h" />

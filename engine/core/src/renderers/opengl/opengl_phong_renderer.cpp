@@ -136,6 +136,8 @@ void engine::OpenGLPhongRenderer::setupBackgroundShaderBindings()
 
 void engine::OpenGLPhongRenderer::beginFrame(const SceneSettings& settings, int width, int height)
 {
+    TextureManager::processLoadTexturesAsync();
+
     // solid color background
     Color backgroundColor = Colors::Black;
     glClearColor(backgroundColor.r, backgroundColor.g, backgroundColor.b, backgroundColor.a); // background color

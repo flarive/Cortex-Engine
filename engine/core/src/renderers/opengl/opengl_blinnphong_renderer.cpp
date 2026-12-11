@@ -249,6 +249,8 @@ void engine::OpenGLBlinnPhongRenderer::renderBackground(const SceneSettings& set
 
 void engine::OpenGLBlinnPhongRenderer::beginFrame(const SceneSettings& settings, int width, int height)
 {
+    TextureManager::processLoadTexturesAsync();
+    
     // bind to color framebuffer and draw scene as we normally would to color texture 
     glBindFramebuffer(GL_FRAMEBUFFER, colorFramebuffer);
     RenderState::enableDepthTest(); // enable depth testing (is disabled for rendering screen-space quad)

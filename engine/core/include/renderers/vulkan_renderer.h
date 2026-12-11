@@ -2,6 +2,9 @@
 
 #include "renderer.h"
 
+
+#include "../backends/vulkan/vulkan_texture_gpu_resource.h"
+
 namespace engine
 {
 	class VulkanRenderer : public Renderer
@@ -24,13 +27,18 @@ namespace engine
 		void renderTerrain(Terrain& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) override;
 
 
-		TextureUploadResult uploadTexture(unsigned char* data, int width, int height, int nrComponents, TextureFlags flags) override;
+		
+
+		void uploadMeshTextures(Mesh& mesh) override;
+		void uploadPrimitiveTextures(Primitive& primitive) override;
 
 	protected:
 		void loadShaders() override;
 
-		bool bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT, bool resetHasTextures = true) const override;
+		bool bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT, bool resetHasTextures = true) override;
 		void unbind(const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT) const override;
+
+		std::shared_ptr<TextureGPUResource> uploadTexture(const TextureDataNew& textureData) override;
 
 		GLuint loadMTexture() override;
 		GLuint loadLUTTexture() override;
@@ -38,7 +46,5 @@ namespace engine
 
 	private:
 		void renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix) override;
-
-		
 	};
 }

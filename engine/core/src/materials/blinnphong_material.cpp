@@ -50,47 +50,44 @@ void engine::BlinnPhongMaterial::loadTextures()
     m_allTexturesLoaded = true;
 }
 
-void engine::BlinnPhongMaterial::loadTexturesAsync(bool flipY, std::function<void(bool)> texturesLoadedCallback)
+void engine::BlinnPhongMaterial::loadTexturesAsync(TextureFlags flags, std::function<void(bool)> texturesLoadedCallback)
 {
     m_textures.clear();
     m_textures.reserve(6);
 
-    // Load textures asynchronously
-    engine::TextureManager::requestLoadTextureAsync(TextureSlot::Diffuse, m_diffuseTexPath, flipY);
-    engine::TextureManager::requestLoadTextureAsync(TextureSlot::Specular, m_specularTexPath, flipY);
-    engine::TextureManager::requestLoadTextureAsync(TextureSlot::Normal, m_normalTexPath, flipY);
-    engine::TextureManager::requestLoadTextureAsync(TextureSlot::Height, m_heightTexPath, flipY);
-    engine::TextureManager::requestLoadTextureAsync(TextureSlot::Emissive, m_emissiveTexPath, flipY);
-    engine::TextureManager::requestLoadTextureAsync(TextureSlot::Opacity, m_opacityTexPath, flipY);
+    m_allTexturesLoaded = false;
 
-    // Queue OpenGL execution on main thread
-    if (hasDiffuseMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_diffuseTexPath, TextureSlot::Diffuse);
-    if (hasSpecularMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_specularTexPath, TextureSlot::Specular);
-    if (hasNormalMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_normalTexPath, TextureSlot::Normal);
-    if (hasHeightMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_heightTexPath, TextureSlot::Height);
-    if (hasEmissiveMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_emissiveTexPath, TextureSlot::Emissive);
-    if (hasOpacityMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_opacityTexPath, TextureSlot::Opacity);
-    
+    auto onTextureLoaded =
+        [this, texturesLoadedCallback]
+        (const std::string&, std::shared_ptr<Texture> texture)
+        {
+            if (!texture)
+                return;
 
+            addTexture(texture);
 
-    // process queue
-    engine::TextureManager::processLoadedTextures();
+            m_allTexturesLoaded = checkAllTexturesLoaded();
 
+            if (m_allTexturesLoaded && texturesLoadedCallback)
+            {
+                texturesLoadedCallback(true);
+            }
+        };
 
-    // get loaded textures from cache
-    addTexture(engine::TextureManager::getTextureFromCache(m_diffuseTexPath));
-    addTexture(engine::TextureManager::getTextureFromCache(m_specularTexPath));
-    addTexture(engine::TextureManager::getTextureFromCache(m_normalTexPath));
-    addTexture(engine::TextureManager::getTextureFromCache(m_heightTexPath));
-    addTexture(engine::TextureManager::getTextureFromCache(m_emissiveTexPath));
-    addTexture(engine::TextureManager::getTextureFromCache(m_opacityTexPath));
+    auto requestTexture = [&](TextureSlot slot, const std::string& path)
+        {
+            if (path.empty())
+                return;
 
+            engine::TextureManager::requestLoadTextureAsync(slot, path, flags, onTextureLoaded);
+        };
 
-    // Now compare expected vs loaded
-    m_allTexturesLoaded = checkAllTexturesLoaded();
-
-    if (texturesLoadedCallback)
-        texturesLoadedCallback(m_allTexturesLoaded);
+    requestTexture(TextureSlot::Diffuse, m_diffuseTexPath);
+    requestTexture(TextureSlot::Specular, m_specularTexPath);
+    requestTexture(TextureSlot::Normal, m_normalTexPath);
+    requestTexture(TextureSlot::Height, m_heightTexPath);
+    requestTexture(TextureSlot::Emissive, m_emissiveTexPath);
+    requestTexture(TextureSlot::Opacity, m_opacityTexPath);
 }
 
 bool engine::BlinnPhongMaterial::checkAllTexturesLoaded() const

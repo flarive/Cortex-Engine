@@ -32,7 +32,7 @@ void engine::Cone::setup(const std::shared_ptr<Material>& material, const UvMapp
     geometrySetup();
 
     if (material && material->hasTextureMap())
-        material->loadTexturesAsync(true);
+        material->loadTexturesAsync(TextureFlag_InvertY);
 }
 
 void engine::Cone::geometrySetup()

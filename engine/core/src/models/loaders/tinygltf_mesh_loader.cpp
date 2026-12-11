@@ -488,7 +488,7 @@ std::shared_ptr<engine::Mesh> engine::GLtfMeshLoader::processMesh(const tg3_mesh
 
         // load all textures asynchronously
         if (m_materials.back()->hasTextureMap())
-            m_materials.back()->loadTexturesAsync(false);
+            m_materials.back()->loadTexturesAsync();
     }
 
     // ------------------------------------------------------------
@@ -854,17 +854,13 @@ std::string engine::GLtfMeshLoader::getTexture(const tg3_model& raw, const tg3_t
             size_t size = view.byte_length;
 
             // Load using your compressed loader (PNG/JPEG/etc)
-            TextureUploadResult result =
-                TextureManager::loadTextureFromMemory(
-                    data,
-                    size,
-                    toStdString(img.mime_type).c_str(), TextureFlag_GenerateMipmaps | TextureFlag_RepeatTexture | TextureFlag_InvertY
-                );
+            TextureDataNew textureData = TextureManager::loadTextureFromMemory(data, size, toStdString(img.mime_type).c_str(), TextureFlag_GenerateMipmaps | TextureFlag_RepeatTexture | TextureFlag_InvertY);
 
             // Cache
-            TextureManagerInternal::textureCache[path] = std::make_shared<Texture>(result.textureID, TextureSlot::Diffuse, path);
-            TextureManagerInternal::textureDataCache[path] = TextureData{ result.textureID, const_cast<unsigned char*>(data), path, result.width, result.height, result.nbComponents, result.thumbnailLevel
-            };
+            TextureManagerInternal::textureCache[path] = std::make_shared<Texture>(TextureSlot::Diffuse, path, textureData);
+            //TextureManagerInternal::textureDataCache[path] = TextureData{ result.textureID, const_cast<unsigned char*>(data), path, result.width, result.height, result.nbComponents, result.thumbnailLevel
+            // ????????????????
+            TextureManagerInternal::textureDataCache[path] = TextureData{ 0, const_cast<unsigned char*>(data), path, textureData.width, textureData.height, textureData.channels, 0 };
 
             m_requestLoadingTextures.push_back(path);
         }

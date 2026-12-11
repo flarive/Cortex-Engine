@@ -221,7 +221,7 @@ std::shared_ptr<engine::Mesh> engine::AssimpMeshLoader::processMesh(aiMesh* mesh
 
     // load all textures asynchronously
     if (m_materials.back()->hasTextureMap())
-        m_materials.back()->loadTexturesAsync(false);
+        m_materials.back()->loadTexturesAsync();
 
     // load boneIds and weights
     if (m_hasBones)
@@ -503,22 +503,24 @@ std::string engine::AssimpMeshLoader::getTexture(const aiScene* scene, aiMateria
             const aiTexture* aiTex = scene->mTextures[index];
 
 
-            TextureUploadResult result;
+            TextureDataNew textureData;
 
             if (aiTex->mHeight == 0)
             {
                 // embedded and compressed
-                result = engine::TextureManager::loadTextureFromMemory(reinterpret_cast<unsigned char*>(aiTex->pcData), aiTex->mWidth, aiTex->mFilename.C_Str());
+                textureData = engine::TextureManager::loadTextureFromMemory(reinterpret_cast<unsigned char*>(aiTex->pcData), aiTex->mWidth, aiTex->mFilename.C_Str());
             }
             else
             {
                 // embedded and uncompressed
-                result = engine::TextureManager::loadUncompressedTexture(reinterpret_cast<const unsigned char*>(aiTex->pcData), aiTex->mWidth, aiTex->mHeight);
+                textureData = engine::TextureManager::loadUncompressedTexture(reinterpret_cast<const unsigned char*>(aiTex->pcData), aiTex->mWidth, aiTex->mHeight);
             }
 
             // Cache result
-            TextureManagerInternal::textureCache[path] = std::make_shared<Texture>(result.textureID, slot, path);
-            TextureManagerInternal::textureDataCache[path] = TextureData{ result.textureID, reinterpret_cast<unsigned char*>(aiTex->pcData), path, result.width, result.height, result.nbComponents, result.thumbnailLevel };
+            TextureManagerInternal::textureCache[path] = std::make_shared<Texture>(slot, path, textureData);
+            //TextureManagerInternal::textureDataCache[path] = TextureData{ result.textureID, reinterpret_cast<unsigned char*>(aiTex->pcData), path, result.width, result.height, result.nbComponents, result.thumbnailLevel };
+            // ?????????????????????
+            TextureManagerInternal::textureDataCache[path] = TextureData{ 0, reinterpret_cast<unsigned char*>(aiTex->pcData), path, textureData.width, textureData.height, textureData.channels, 0 };
         }
 
         // just to avoid loading 2 times the same texture path

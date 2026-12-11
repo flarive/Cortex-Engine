@@ -103,10 +103,11 @@ namespace engine
 		virtual void renderParticleSystem(ParticleSystem& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, const glm::mat4& projection, const glm::mat4& view) = 0;
 		virtual void renderTerrain(Terrain& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) = 0;
 		
-		virtual TextureUploadResult uploadTexture(unsigned char* data, int width, int height, int nrComponents, TextureFlags flags) = 0;
+		
+		
 
-		
-		
+		virtual void uploadMeshTextures(Mesh& mesh) = 0;
+		virtual void uploadPrimitiveTextures(Primitive& primitive) = 0;
 
 
 		virtual void clean() = 0;
@@ -224,10 +225,12 @@ namespace engine
 		virtual void endFrame() = 0;
 
 
-		virtual bool bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT, bool resetHasTextures = true) const = 0;
+		virtual bool bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT, bool resetHasTextures = true) = 0;
 		virtual void unbind(const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT) const = 0;
 
 
+
+		virtual std::shared_ptr<TextureGPUResource> uploadTexture(const TextureDataNew& textureData) = 0;
 
 		// renderCube() renders a 1x1 3D cube in NDC.
 		// -------------------------------------------------

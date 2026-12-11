@@ -12,7 +12,7 @@ void engine::VulkanRenderer::loadShaders()
     int i = 0;
 }
 
-bool engine::VulkanRenderer::bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit, bool resetHasTextures) const
+bool engine::VulkanRenderer::bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit, bool resetHasTextures)
 {
     return false;
 }
@@ -76,13 +76,23 @@ GLuint engine::VulkanRenderer::loadLUTTexture()
     return 0;
 }
 
-/// <summary>
-/// Creates OpenGL Texture and uploads it to the GPU (Always Called on Main Thread)
-/// </summary>
-engine::TextureUploadResult engine::VulkanRenderer::uploadTexture(unsigned char* data, int width, int height, int nrComponents, TextureFlags flags)
+void engine::VulkanRenderer::uploadMeshTextures(Mesh& mesh)
 {
-    return TextureUploadResult();
+
 }
+
+void engine::VulkanRenderer::uploadPrimitiveTextures(Primitive& primitive)
+{
+
+}
+
+
+std::shared_ptr<engine::TextureGPUResource> engine::VulkanRenderer::uploadTexture(const engine::TextureDataNew& textureData)
+{
+    return std::make_shared<engine::VulkanTextureGPUResource>();
+}
+
+
 
 engine::VulkanRenderer::~VulkanRenderer()
 {

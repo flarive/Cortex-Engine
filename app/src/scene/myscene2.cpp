@@ -80,13 +80,13 @@ void MyScene2::init()
 
 
 
-    textFPSCount.setup(getApp()->window, FONT_PATH, 28);
-    textPolyCount.setup(getApp()->window, FONT_PATH, 28);
-    textMeshCount.setup(getApp()->window, FONT_PATH, 28);
-    textPrimitiveCount.setup(getApp()->window, FONT_PATH, 28);
+    //textFPSCount.setup(getApp()->window, FONT_PATH, 28);
+    //textPolyCount.setup(getApp()->window, FONT_PATH, 28);
+    //textMeshCount.setup(getApp()->window, FONT_PATH, 28);
+    //textPrimitiveCount.setup(getApp()->window, FONT_PATH, 28);
 
-    textDrawnCount.setup(getApp()->window, FONT_PATH, 28);
-    textTotalCount.setup(getApp()->window, FONT_PATH, 28);
+    //textDrawnCount.setup(getApp()->window, FONT_PATH, 28);
+    //textTotalCount.setup(getApp()->window, FONT_PATH, 28);
 }
 
 void MyScene2::onInputUpdate()
@@ -117,24 +117,24 @@ void MyScene2::update(std::unique_ptr<Shader>& shader)
 void MyScene2::updateUI()
 {
     // render HUD / UI
-    textFPSCount.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
-    textPolyCount.draw(format("{} polys", polycount), getApp()->width - 250.0f, 25.0f, 1.0f, Colors::White);
-    textMeshCount.draw(format("{} meshes", meshcount), getApp()->width - 450.0f, 25.0f, 1.0f, Colors::White);
-    textPrimitiveCount.draw(format("{} primitives", primitivecount), getApp()->width - 650.0f, 25.0f, 1.0f, Colors::White);
+    //textFPSCount.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
+    //textPolyCount.draw(format("{} polys", polycount), getApp()->width - 250.0f, 25.0f, 1.0f, Colors::White);
+    //textMeshCount.draw(format("{} meshes", meshcount), getApp()->width - 450.0f, 25.0f, 1.0f, Colors::White);
+    //textPrimitiveCount.draw(format("{} primitives", primitivecount), getApp()->width - 650.0f, 25.0f, 1.0f, Colors::White);
 
-    textDrawnCount.draw(format("{} drawn", inFrustrumCount), 25.0f, 120.0f, 1.0f, Colors::White);
-    textTotalCount.draw(format("{} total", totalFrustrumCount), 25.0f, 160.0f, 1.0f, Colors::White);
+    //textDrawnCount.draw(format("{} drawn", inFrustrumCount), 25.0f, 120.0f, 1.0f, Colors::White);
+    //textTotalCount.draw(format("{} total", totalFrustrumCount), 25.0f, 160.0f, 1.0f, Colors::White);
 }
 
 void MyScene2::clean()
 {
     // clean up any resources
-    textFPSCount.clean();
-    textPolyCount.clean();
-    textMeshCount.clean();
-    textPrimitiveCount.clean();
-    textDrawnCount.clean();
-    textTotalCount.clean();
+    //textFPSCount.clean();
+    //textPolyCount.clean();
+    //textMeshCount.clean();
+    //textPrimitiveCount.clean();
+    //textDrawnCount.clean();
+    //textTotalCount.clean();
 }
 
 MyScene2::~MyScene2()

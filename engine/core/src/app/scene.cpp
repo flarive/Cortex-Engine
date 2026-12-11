@@ -638,6 +638,7 @@ void engine::Scene::initEntityRecursive(const std::shared_ptr<engine::Entity>& e
         {
             // upload primitive to GPU
             getRenderer()->uploadPrimitive(*primitive);
+            getRenderer()->uploadPrimitiveTextures(*primitive);
         }
     }
     
@@ -652,6 +653,7 @@ void engine::Scene::initEntityRecursive(const std::shared_ptr<engine::Entity>& e
                 {
                     // upload mesh to GPU
                     getRenderer()->uploadMesh(*mesh);
+                    getRenderer()->uploadMeshTextures(*mesh);
                 }
             }
             else
@@ -660,6 +662,7 @@ void engine::Scene::initEntityRecursive(const std::shared_ptr<engine::Entity>& e
                 {
                     // upload mesh to GPU
                     getRenderer()->uploadMesh(*mesh);
+                    getRenderer()->uploadMeshTextures(*mesh);
                 }
             }
 

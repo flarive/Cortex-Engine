@@ -17,7 +17,29 @@ namespace engine
         TextureFlag_sRGB = 1 << 4
     };
 
-    
+    // Agnostic texture format
+    enum class TextureFormat
+    {
+        Unknown = 0,
+        R8,
+        RGB8,
+        RGBA8
+    };
+
+
+    struct TextureDataNew final
+    {
+        int width{};
+        int height{};
+        int channels{};
+        TextureFormat format{ TextureFormat::Unknown };
+
+        TextureFlags flags{ TextureFlag_None };
+
+        std::vector<unsigned char> pixels;
+    };
+
+
 
     inline TextureFlags operator|(TextureFlags a, TextureFlags b)
     {
@@ -59,16 +81,13 @@ namespace engine
     class Texture : private NonCopyableButMovable
     {
     public:
-        //GLuint id{}; // TO REMOVE !!!!!!!!!!!!!!!!
-        TextureSlot type{};
-        std::string path{};
-        Color color{};
-        int thumbnailLevel{};   // chosen mipmap level for thumbnails
+
         
         
 
 		Texture() = default;
-        Texture(GLuint id, const TextureSlot& type, const std::string& path);
+        //Texture(GLuint id, const TextureSlot& type, const std::string& path);
+        Texture(const TextureSlot& type, const std::string& path, const TextureDataNew& textureData);
 		~Texture() = default;
 
 
@@ -79,25 +98,46 @@ namespace engine
 
 
 
-        void setWidth(int width) { m_width = width; }
-        void setHeight(int height) { m_height = height; }
-        void setNrComponents(int nrComponents) { m_nrComponents = nrComponents; }
 
-        const int getWidth() const { return m_width; }
-        const int getHeight() const { return m_height; }
-        const int getNrComponents() const { return m_nrComponents; }
 
         void setGPUResource(std::shared_ptr<TextureGPUResource> resource) { m_gpuResource = resource; }
         std::shared_ptr<TextureGPUResource> getGPUResource() const { return m_gpuResource; }
 
 
-    private:
+
+        const TextureDataNew& getTextureData() const { return m_textureData; }
+
+        const bool isLoaded() const { return m_isLoaded; }
+        void setIsLoaded(bool value) { m_isLoaded = value; }
+
+        const bool needsUpload() const { return m_needsUpload; }
+        void setNeedsUpload(bool value) { m_needsUpload = value; }
+
+        const TextureSlot getType() const { return m_type; }
+        void setType(const TextureSlot value) { m_type = value; }
+
+        const std::string getPath() const { return m_path; }
         
-        int m_width{};
-        int m_height{};
-        int m_nrComponents{};
+
+        const Color& getColor() const { return m_color; }
+        void setColor(const Color& value) { m_color = value; }
+
+    private:
+        TextureSlot m_type{};
+        std::string m_path{};
+        Color m_color{};
+        int m_thumbnailLevel{};   // chosen mipmap level for thumbnails
+        
+
+
+        bool m_isLoaded{ false };
+        bool m_needsUpload{ true }; // really needed ?
+
+
 
         // GPU resource (abstract)
         std::shared_ptr<TextureGPUResource> m_gpuResource{};
+
+        TextureDataNew m_textureData;
     };
 }

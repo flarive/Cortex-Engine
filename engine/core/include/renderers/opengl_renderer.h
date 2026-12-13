@@ -41,7 +41,7 @@ namespace engine
 		void loadShaders() override;
 
 		std::string_view getUniformSamplerName(TextureSlot type) const;
-		bool bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT, bool resetHasTextures = true) override;
+		bool bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, const std::string& meshName, int baseUnit = Material::MATERIAL_BASE_UNIT, bool resetHasTextures = true) override;
 		void unbind(const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT) const override;
 
 		void setShaderCommonUniforms(std::unique_ptr<Shader>& shader, std::shared_ptr<Material>& material, ShaderType type);
@@ -61,7 +61,5 @@ namespace engine
 	private:
 		void renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix) override;
 		void updateParticleSystemBuffers(ParticleSystem& particleSystem, const ParticleRenderData& renderData);
-
-		
 	};
 }

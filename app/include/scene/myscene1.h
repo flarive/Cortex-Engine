@@ -13,18 +13,18 @@ private:
     const string FONT_PATH{ "fonts/Antonio-Regular.ttf" };
 
 
-    UIText textFPSCount{};
-    UIText textElapsedFramesCount{};
+    //UIText textFPSCount{};
+    //UIText textElapsedFramesCount{};
 
-    
+    //
 
-    UIText textPolyCount{};
-    UIText textMeshCount{};
-    UIText textPrimitiveCount{};
+    //UIText textPolyCount{};
+    //UIText textMeshCount{};
+    //UIText textPrimitiveCount{};
 
 
-    UIText textDrawnCount{};
-    UIText textTotalCount{};
+    //UIText textDrawnCount{};
+    //UIText textTotalCount{};
 
     float rotation{};
 

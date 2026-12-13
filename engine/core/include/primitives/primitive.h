@@ -140,6 +140,9 @@ namespace engine
         void setGPUResource(const std::shared_ptr<MeshGPUResource>& resource) { m_gpuResource = resource; }
         std::shared_ptr<MeshGPUResource> getGPUResource() const { return m_gpuResource; }
 
+
+        static std::string primitiveTypeToString(PrimitiveType type);
+
         
     protected:
 		

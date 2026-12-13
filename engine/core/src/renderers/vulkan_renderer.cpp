@@ -12,7 +12,7 @@ void engine::VulkanRenderer::loadShaders()
     int i = 0;
 }
 
-bool engine::VulkanRenderer::bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit, bool resetHasTextures)
+bool engine::VulkanRenderer::bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, const std::string& meshName, int baseUnit, bool resetHasTextures)
 {
     return false;
 }

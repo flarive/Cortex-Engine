@@ -347,7 +347,7 @@ engine::TexturePayload engine::TextureManager::loadTextureFromFile(const std::st
         flipImageVertically2(data, width, height, nrComponents);
 
     // SOIL_free_image_data muts be called by caller after the texture is uploaded to GPU, otherwise the texture data will be lost and the texture will be black
-    return TexturePayload{ TextureSourceType::RawPixels, TextureSlot::Unknown, flags, data, nullptr, width, height, nrComponents };
+    return TexturePayload{ TextureSourceType::RawPixels, slot, flags, data, nullptr, width, height, nrComponents };
 }
 
 engine::TextureDataNew engine::TextureManager::loadTextureFromMemory(const unsigned char* data, size_t size, const char* path, TextureFlags flags)

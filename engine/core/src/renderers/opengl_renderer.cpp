@@ -52,7 +52,7 @@ void engine::OpenGLRenderer::loadShaders()
     Renderer::loadShaders();
 }
 
-bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit, bool resetHasTextures)
+bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, const std::string& meshName, int baseUnit, bool resetHasTextures)
 {
     static int m_maxFragUnits{};
 
@@ -66,7 +66,7 @@ bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::ve
 
     // No textures to bind (not loaded yet may be ?)
     if (textures.empty())
-        return false;
+        return true;
 
     // Use shader once for the whole material
     shader->use();
@@ -155,6 +155,15 @@ bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::ve
 
         glActiveTexture(GL_TEXTURE0 + unit);
         glBindTexture(GL_TEXTURE_2D, resource->textureID);
+
+        //logger.info("Bind mesh {} texture id {} '{}' to unit {}", meshName, resource->textureID, tex->getPath(), unit);
+
+        //logger.info(
+        //    "Mesh {} texture '{}' slot={}",
+        //    meshName,
+        //    tex->getPath(),
+        //    static_cast<int>(tex->getType())
+        //);
 
 #ifdef DEBUG
         // Keep this in debug only; glGetError is expensive
@@ -283,7 +292,7 @@ void engine::OpenGLRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& sha
     {
         if (type == ShaderType::BlinnPhong || type == ShaderType::PBR)
         {
-            if (!bind(shader, material->getTextures(), Material::MATERIAL_BASE_UNIT)) {
+            if (!bind(shader, material->getTextures(), mesh.getName(), Material::MATERIAL_BASE_UNIT)) {
                 std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
                 return;
             }
@@ -391,7 +400,7 @@ void engine::OpenGLRenderer::renderPrimitive(Primitive& primitive, std::unique_p
     {
         if (type == ShaderType::BlinnPhong || type == ShaderType::PBR)
         {
-            if (!bind(shader, material->getTextures(), Material::MATERIAL_BASE_UNIT)) {
+            if (!bind(shader, material->getTextures(), Primitive::primitiveTypeToString(primitive.getTypeID()), Material::MATERIAL_BASE_UNIT)) {
                 std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
                 return;
             }
@@ -521,7 +530,7 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
         // Particle quads are instanciated (spawn) on CPU side
         auto& shaderSourceBasic = primitive.getShaderSourceBasic();
         
-        if (!bind(shaderSourceBasic, material->getTextures(), Material::MATERIAL_BASE_UNIT, false)) {
+        if (!bind(shaderSourceBasic, material->getTextures(), "", Material::MATERIAL_BASE_UNIT, false)) {
             std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
             return;
         }
@@ -536,7 +545,7 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
         // Particle quads are instanciated (spawn) on GPU side
         auto& shaderSourceGeometry = primitive.getShaderSourceGeometry();
 
-        if (!bind(shaderSourceGeometry, material->getTextures(), Material::MATERIAL_BASE_UNIT, false)) {
+        if (!bind(shaderSourceGeometry, material->getTextures(), "", Material::MATERIAL_BASE_UNIT, false)) {
             std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
             return;
         }
@@ -551,7 +560,7 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
     {
         auto& shaderSourceInstance = primitive.getShaderSourceInstanced();
 
-        if (!bind(shaderSourceInstance, material->getTextures(), Material::MATERIAL_BASE_UNIT, false)) {
+        if (!bind(shaderSourceInstance, material->getTextures(), "", Material::MATERIAL_BASE_UNIT, false)) {
             std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
             return;
         }
@@ -644,7 +653,7 @@ void engine::OpenGLRenderer::renderTerrain(Terrain& primitive, std::unique_ptr<S
 
     if (type == ShaderType::BlinnPhongTessellation || type == ShaderType::PBRTessellation)
     {
-        if (!bind(shader, material->getTextures(), Material::MATERIAL_BASE_UNIT)) {
+        if (!bind(shader, material->getTextures(), "", Material::MATERIAL_BASE_UNIT)) {
             std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
             return;
         }

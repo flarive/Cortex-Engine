@@ -547,6 +547,23 @@ std::vector<engine::Vertex> engine::Primitive::generateConeVertices(unsigned int
     return vertices;
 }
 
+std::string engine::Primitive::primitiveTypeToString(engine::PrimitiveType type)
+{
+    switch (type)
+    {
+    case PrimitiveType::triangle:  return "triangle";
+    case PrimitiveType::cube:      return "cube";
+    case PrimitiveType::sphere:    return "sphere";
+    case PrimitiveType::plane:     return "plane";
+    case PrimitiveType::cylinder:  return "cylinder";
+    case PrimitiveType::cone:      return "cone";
+    case PrimitiveType::billboard: return "billboard";
+    case PrimitiveType::terrain:   return "terrain";
+    case PrimitiveType::particle:  return "particle";
+    default:                       return "undefined";
+    }
+}
+
 engine::Primitive::~Primitive()
 {
     logger.trace("Primitive base destructor called");

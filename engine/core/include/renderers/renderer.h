@@ -14,6 +14,7 @@
 #include "../models/model.h"
 #include "../particles/particle_system.h"
 #include "../primitives/terrain.h"
+#include "../misc/skybox.h"
 
 #include "../backends/opengl/render_state.h"
 
@@ -91,6 +92,8 @@ namespace engine
 		virtual void uploadPrimitive(Primitive& primitive) = 0;
 		virtual void uploadMesh(Mesh& mesh) = 0;
 
+		
+
 		virtual void renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, SharedModel* sharedModel) = 0;
 		virtual void renderPrimitive(Primitive& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) = 0;
 
@@ -108,6 +111,12 @@ namespace engine
 
 		virtual void uploadMeshTextures(Mesh& mesh) = 0;
 		virtual void uploadPrimitiveTextures(Primitive& primitive) = 0;
+
+		virtual void uploadEditorTexture(Texture& texture) = 0;
+		virtual std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapPayload& payload) = 0;
+
+
+		
 
 
 		virtual void clean() = 0;
@@ -225,12 +234,12 @@ namespace engine
 		virtual void endFrame() = 0;
 
 
-		virtual bool bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, const std::string& meshName, int baseUnit = Material::MATERIAL_BASE_UNIT, bool resetHasTextures = true) = 0;
-		virtual void unbind(const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT) const = 0;
+		virtual bool bindShaderTextures(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, const std::string& meshName, int baseUnit = Material::MATERIAL_BASE_UNIT, bool resetHasTextures = true) = 0;
+		virtual void unbindShaderTextures(const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT) const = 0;
 
 
 
-		virtual std::shared_ptr<TextureGPUResource> uploadTexture(const TextureDataNew& textureData) = 0;
+		virtual std::shared_ptr<TextureGPUResource> uploadTexture(const TextureData& textureData) = 0;
 
 		// renderCube() renders a 1x1 3D cube in NDC.
 		// -------------------------------------------------

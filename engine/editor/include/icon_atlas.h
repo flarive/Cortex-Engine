@@ -7,6 +7,9 @@
 
 #include "../../core/include/common_defines.h"
 
+#include "../../core/include/textures/texture.h"
+
+
 namespace engine
 {
     struct IconUV final {
@@ -24,9 +27,7 @@ namespace engine
     class IconAtlas final
     {
     public:
-        bool load(const std::string& filePath,
-            int atlasWidth,
-            int atlasHeight);
+        bool load(const std::string& filePath, int atlasWidth, int atlasHeight);
 
         void registerIcon(unsigned int iconEnum,
             int x, int y,
@@ -36,17 +37,23 @@ namespace engine
 
         const IconUV& getUV(unsigned int iconEnum) const;
 
-        GLuint getTextureID() const { return m_textureID; }
-        bool isAtlasLoaded() const { return m_textureID != 0; }
+        // If callers only need to access the Texture object, not share ownership, return a raw pointer
+        Texture* getAtlasTexture() const { return m_atlasTexture.get(); }
+
+        GLuint getTextureID() const;
+        bool isAtlasLoaded() const;
+        bool isAtlasUploaded() const;
 
     private:
-        GLuint m_textureID = 0;
+        //GLuint m_textureID = 0;
 
         int m_atlasWidth = 0;
         int m_atlasHeight = 0;
 
         std::unordered_map<unsigned int, IconInfo> m_iconInfos;
         std::unordered_map<unsigned int, IconUV> m_uvs;
+
+        std::shared_ptr<Texture> m_atlasTexture{};
     };
 
 } // namespace engine

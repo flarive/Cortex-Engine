@@ -187,6 +187,6 @@ namespace engine
 
             virtual bool checkAllTexturesLoaded() const = 0;
 
-            inline std::string_view getUniformSamplerName(TextureSlot type) const;
+            inline std::string_view getUniformSamplerName(TextureSlot slot) const;
     };
 }

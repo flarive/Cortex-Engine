@@ -52,7 +52,7 @@ void engine::OpenGLRenderer::loadShaders()
     Renderer::loadShaders();
 }
 
-bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, const std::string& meshName, int baseUnit, bool resetHasTextures)
+bool engine::OpenGLRenderer::bindShaderTextures(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, const std::string& meshName, int baseUnit, bool resetHasTextures)
 {
     static int m_maxFragUnits{};
 
@@ -63,10 +63,6 @@ bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::ve
         glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxFragUnits);
         m_maxFragUnits = maxFragUnits;
     }
-
-    // No textures to bind (not loaded yet may be ?)
-    if (textures.empty())
-        return true;
 
     // Use shader once for the whole material
     shader->use();
@@ -102,19 +98,22 @@ bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::ve
         }
     }
 
+    // No textures to bind (not loaded yet may be ?)
+    if (textures.empty())
+        return true;
+
+
     for (const auto& tex : textures)
     {
         const std::string_view uniformSamplerName = getUniformSamplerName(tex->getType());
 
-        // Example: tex.type could be "albedo", "normal", "metallic", ...
         std::string uniformName = std::format("material.{}", uniformSamplerName);
         std::string hasMapName = std::format("material.has_{}_map", uniformSamplerName);
 
         if (tex->needsUpload())
         {
-            // texture not uploaded yet to the GPU
+            // texture not uploaded yet to the GPU, upload it lazy
             tex->setGPUResource(uploadTexture(tex->getTextureData()));
-            tex->setNeedsUpload(false);
         }
 
         if (tex->getType() == TextureSlot::Height)
@@ -147,7 +146,7 @@ bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::ve
         // Ensure we have room on the device
         if (unit >= m_maxFragUnits)
         {
-            std::cerr << "[Material::bind] ERROR: Texture unit " << unit << " exceeds GL_MAX_TEXTURE_IMAGE_UNITS=" << m_maxFragUnits << " for uniform '" << uniformName << "'\n";
+            logger.error("Texture unit {} exceeds GL_MAX_TEXTURE_IMAGE_UNITS={} for uniform {}", unit, m_maxFragUnits, uniformName);
             shader->setBool(hasMapName, false);
             success = false;
             break; // or return false;
@@ -156,20 +155,13 @@ bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::ve
         glActiveTexture(GL_TEXTURE0 + unit);
         glBindTexture(GL_TEXTURE_2D, resource->textureID);
 
-        //logger.info("Bind mesh {} texture id {} '{}' to unit {}", meshName, resource->textureID, tex->getPath(), unit);
-
-        //logger.info(
-        //    "Mesh {} texture '{}' slot={}",
-        //    meshName,
-        //    tex->getPath(),
-        //    static_cast<int>(tex->getType())
-        //);
+        //logger.info("Bind mesh {} texture id {} '{}' type {} to unit {}", meshName, resource->textureID, tex->getPath(), static_cast<int>(tex->getType()), unit);
 
 #ifdef DEBUG
         // Keep this in debug only; glGetError is expensive
         if (GLenum error = glGetError(); error != GL_NO_ERROR)
         {
-            std::cerr << std::hex << "[Material::bind] GL error 0x" << error << " binding '" << uniformSamplerName << "' to unit " << unit << " (target=" << target << ")\n" << std::dec;
+            logger.error("Bind mesh GL error 0x{:X} binding '{}' to unit {} (target={})", error, uniformSamplerName, unit, target);
             shader->setBool(hasMapName, false);
             success = false;
             // Continue to bind others, or break if you prefer fail-fast.
@@ -182,6 +174,9 @@ bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::ve
         shader->setInt(uniformName, unit);
         shader->setBool(hasMapName, true);
 
+        //logger.info("Setting {} = true", hasMapName);
+        //logger.info("Setting {} = {}", uniformName, unit);
+
         ++unit;
     }
 
@@ -189,27 +184,7 @@ bool engine::OpenGLRenderer::bind(std::unique_ptr<Shader>& shader, const std::ve
     return success;
 }
 
-std::string_view engine::OpenGLRenderer::getUniformSamplerName(TextureSlot type) const
-{
-    switch (type)
-    {
-    case TextureSlot::Diffuse:  return "texture_diffuse";
-    case TextureSlot::Specular: return "texture_specular";
-    case TextureSlot::Normal:   return "texture_normal";
-    case TextureSlot::Metallic: return "texture_metalness";
-    case TextureSlot::Roughness:return "texture_roughness";
-    case TextureSlot::AO:       return "texture_ao";
-    case TextureSlot::Height:   return "texture_height";
-    case TextureSlot::Emissive: return "texture_emissive";
-    case TextureSlot::Opacity:  return "texture_opacity";
-    case TextureSlot::ARM:      return "texture_arm";
-    case TextureSlot::RM:       return "texture_rm";
-    }
-
-    return "texture_diffuse";
-}
-
-void engine::OpenGLRenderer::unbind(const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit) const
+void engine::OpenGLRenderer::unbindShaderTextures(const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit) const
 {
     unsigned int unit = baseUnit;
     for (const auto& tex : textures)
@@ -226,6 +201,26 @@ void engine::OpenGLRenderer::unbind(const std::vector<std::shared_ptr<Texture>>&
         ++unit;
     }
     // No need to set back to GL_TEXTURE0
+}
+
+std::string_view engine::OpenGLRenderer::getUniformSamplerName(TextureSlot slot) const
+{
+    switch (slot)
+    {
+        case TextureSlot::Diffuse:  return "texture_diffuse";
+        case TextureSlot::Specular: return "texture_specular";
+        case TextureSlot::Normal:   return "texture_normal";
+        case TextureSlot::Metallic: return "texture_metalness";
+        case TextureSlot::Roughness:return "texture_roughness";
+        case TextureSlot::AO:       return "texture_ao";
+        case TextureSlot::Height:   return "texture_height";
+        case TextureSlot::Emissive: return "texture_emissive";
+        case TextureSlot::Opacity:  return "texture_opacity";
+        case TextureSlot::ARM:      return "texture_arm";
+        case TextureSlot::RM:       return "texture_rm";
+    }
+
+    return "texture_diffuse";
 }
 
 void engine::OpenGLRenderer::renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, SharedModel* sharedModel)
@@ -269,21 +264,26 @@ void engine::OpenGLRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& sha
     if (!material)
         return;
 
+    
+
     if (!material || !shader->isValid()) {
-        std::cerr << "Material or shader not valid. Skipping draw." << std::endl;
+        logger.error("Material or shader not valid. Skipping draw");
         return;
     }
 
     if (!material->areAllTexturesLoaded()) {
-        std::cout << "Textures not ready. Deferring draw." << std::endl;
+        logger.error("Textures not ready. Deferring draw");
         return;
     }
 
     auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(mesh.getGPUResource());
     if (!resource) {
-        std::cerr << "Mesh GPU resource missing. Skipping draw." << std::endl;
+        logger.error("Mesh GPU resource missing. Skipping draw");
         return;
     }
+
+
+    //logger.info("Mesh material textures count : {}", mesh.getMaterial()->getTextures().size());
 
     shader->use();
     OpenGLDebug::checkGLError("shader.use.mesh");
@@ -292,8 +292,8 @@ void engine::OpenGLRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& sha
     {
         if (type == ShaderType::BlinnPhong || type == ShaderType::PBR)
         {
-            if (!bind(shader, material->getTextures(), mesh.getName(), Material::MATERIAL_BASE_UNIT)) {
-                std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
+            if (!bindShaderTextures(shader, material->getTextures(), mesh.getName(), Material::MATERIAL_BASE_UNIT)) {
+                logger.error("Failed to bind textures. Skipping draw");
                 return;
             }
 
@@ -357,7 +357,7 @@ void engine::OpenGLRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& sha
 
         if (type == ShaderType::BlinnPhong || type == ShaderType::PBR)
         {
-            unbind(material->getTextures()); // Unbind textures to prevent OpenGL state retention
+            unbindShaderTextures(material->getTextures()); // Unbind textures to prevent OpenGL state retention
             OpenGLDebug::checkGLError("Unbind.mesh");
         }
 
@@ -375,20 +375,25 @@ void engine::OpenGLRenderer::renderPrimitive(Primitive& primitive, std::unique_p
         return;
 
     if (!material || !shader->isValid()) {
-        std::cerr << "Material or shader not valid. Skipping draw." << std::endl;
+        logger.error("Material or shader not valid. Skipping draw");
         return;
     }
 
     if (!material->areAllTexturesLoaded()) {
-        std::cout << "Textures not ready. Deferring draw." << std::endl;
+        logger.error("Textures not ready. Deferring draw");
         return;
     }
 
     auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive.getGPUResource());
     if (!resource) {
-        std::cerr << "Primitive GPU resource missing. Skipping draw." << std::endl;
+        logger.error("Primitive GPU resource missing. Skipping draw");
         return;
     }
+
+
+    //logger.info("Primitive material textures count : {} - {}", Primitive::primitiveTypeToString(primitive.getTypeID()), primitive.getMaterial()->getTextures().size());
+    
+
 
 
     shader->use();
@@ -400,8 +405,8 @@ void engine::OpenGLRenderer::renderPrimitive(Primitive& primitive, std::unique_p
     {
         if (type == ShaderType::BlinnPhong || type == ShaderType::PBR)
         {
-            if (!bind(shader, material->getTextures(), Primitive::primitiveTypeToString(primitive.getTypeID()), Material::MATERIAL_BASE_UNIT)) {
-                std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
+            if (!bindShaderTextures(shader, material->getTextures(), Primitive::primitiveTypeToString(primitive.getTypeID()), Material::MATERIAL_BASE_UNIT)) {
+                logger.error("Failed to bind textures. Skipping draw");
                 return;
             }
 
@@ -462,10 +467,6 @@ void engine::OpenGLRenderer::renderPrimitive(Primitive& primitive, std::unique_p
         glDrawElements(GL_TRIANGLE_STRIP, primitive.getIndexCount(), GL_UNSIGNED_INT, 0);
     }
 
-
-
-
-
     OpenGLDebug::checkGLError("glDrawElements.primitive");
 
     // re enable face culling for transparent primitives if face culling was enabled
@@ -479,7 +480,7 @@ void engine::OpenGLRenderer::renderPrimitive(Primitive& primitive, std::unique_p
 
     if (material && (type == ShaderType::BlinnPhong || type == ShaderType::PBR))
     {
-        unbind(material->getTextures()); // Unbind textures to prevent OpenGL state retention
+        unbindShaderTextures(material->getTextures()); // Unbind textures to prevent OpenGL state retention
         OpenGLDebug::checkGLError("Unbind.primitive");
     }
 
@@ -500,18 +501,18 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
     }
 
     if (!material || !shader->isValid()) {
-        std::cerr << "Material or shader not valid. Skipping draw." << std::endl;
+        logger.error("Material or shader not valid. Skipping draw");
         return;
     }
 
     if (!material->areAllTexturesLoaded()) {
-        std::cout << "Textures not ready. Deferring draw." << std::endl;
+        logger.error("Textures not ready. Deferring draw");
         return;
     }
 
     auto resource = std::dynamic_pointer_cast<OpenGLParticleGPUResource>(primitive.getGPUResource());
     if (!resource) {
-        std::cerr << "ParticleSystem GPU resource missing. Skipping draw." << std::endl;
+        logger.error("ParticleSystem GPU resource missing.Skipping draw");
         return;
     }
     
@@ -530,8 +531,8 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
         // Particle quads are instanciated (spawn) on CPU side
         auto& shaderSourceBasic = primitive.getShaderSourceBasic();
         
-        if (!bind(shaderSourceBasic, material->getTextures(), "", Material::MATERIAL_BASE_UNIT, false)) {
-            std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
+        if (!bindShaderTextures(shaderSourceBasic, material->getTextures(), "", Material::MATERIAL_BASE_UNIT, false)) {
+            logger.error("Failed to bind textures. Skipping draw");
             return;
         }
 
@@ -545,8 +546,8 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
         // Particle quads are instanciated (spawn) on GPU side
         auto& shaderSourceGeometry = primitive.getShaderSourceGeometry();
 
-        if (!bind(shaderSourceGeometry, material->getTextures(), "", Material::MATERIAL_BASE_UNIT, false)) {
-            std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
+        if (!bindShaderTextures(shaderSourceGeometry, material->getTextures(), "", Material::MATERIAL_BASE_UNIT, false)) {
+            logger.error("Failed to bind textures. Skipping draw");
             return;
         }
 
@@ -560,8 +561,8 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
     {
         auto& shaderSourceInstance = primitive.getShaderSourceInstanced();
 
-        if (!bind(shaderSourceInstance, material->getTextures(), "", Material::MATERIAL_BASE_UNIT, false)) {
-            std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
+        if (!bindShaderTextures(shaderSourceInstance, material->getTextures(), "", Material::MATERIAL_BASE_UNIT, false)) {
+            logger.error("Failed to bind textures. Skipping draw");
             return;
         }
 
@@ -616,7 +617,7 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
     glBindVertexArray(0);
     OpenGLDebug::checkGLError("glBindVertexArray");
 
-    unbind(material->getTextures()); // Unbind textures to prevent OpenGL state retention
+    unbindShaderTextures(material->getTextures()); // Unbind textures to prevent OpenGL state retention
     OpenGLDebug::checkGLError("Unbind");
 
     RenderState::setDepthWrite(true);
@@ -631,18 +632,18 @@ void engine::OpenGLRenderer::renderTerrain(Terrain& primitive, std::unique_ptr<S
         return;
 
     if (!material || !shader->isValid()) {
-        std::cerr << "Material or shader not valid. Skipping draw." << std::endl;
+        logger.error("Material or shader not valid. Skipping draw");
         return;
     }
 
     if (!material->areAllTexturesLoaded()) {
-        std::cout << "Textures not ready. Deferring draw." << std::endl;
+        logger.error("Textures not ready. Deferring draw");
         return;
     }
 
     auto resource = std::dynamic_pointer_cast<OpenGLTerrainGPUResource>(primitive.getGPUResource());
     if (!resource) {
-        std::cerr << "Terrain GPU resource missing. Skipping draw." << std::endl;
+        logger.error("Terrain GPU resource missing. Skipping draw");
         return;
     }
 
@@ -653,8 +654,8 @@ void engine::OpenGLRenderer::renderTerrain(Terrain& primitive, std::unique_ptr<S
 
     if (type == ShaderType::BlinnPhongTessellation || type == ShaderType::PBRTessellation)
     {
-        if (!bind(shader, material->getTextures(), "", Material::MATERIAL_BASE_UNIT)) {
-            std::cerr << "Failed to bind textures. Skipping draw." << std::endl;
+        if (!bindShaderTextures(shader, material->getTextures(), "", Material::MATERIAL_BASE_UNIT)) {
+            logger.error("Failed to bind textures. Skipping draw");
             return;
         }
 
@@ -717,7 +718,7 @@ void engine::OpenGLRenderer::renderTerrain(Terrain& primitive, std::unique_ptr<S
 
     if (type == ShaderType::BlinnPhongTessellation || type == ShaderType::PBRTessellation)
     {
-        unbind(material->getTextures()); // Unbind textures to prevent OpenGL state retention
+        unbindShaderTextures(material->getTextures()); // Unbind textures to prevent OpenGL state retention
         OpenGLDebug::checkGLError("Unbind.terrain");
     }
 }
@@ -760,9 +761,6 @@ void engine::OpenGLRenderer::setShaderCommonUniforms(std::unique_ptr<Shader>& sh
     shader->setFloat("material.normalMapIntensity", material->getNormalIntensity());
     shader->setFloat("material.emissiveStrength", material->getEmissiveStrength());
     shader->setVec3("material.emissiveColor", material->getEmissiveColorFactor());
-
-    
-
 
     shader->setFloat("material.opacity", material->getOpacityIntensity());
 }
@@ -1036,6 +1034,18 @@ void engine::OpenGLRenderer::setupParticleInstancedLayout(GLuint instanceVBO)
     glVertexAttribDivisor(2, 1);
 }
 
+void engine::OpenGLRenderer::uploadEditorTexture(engine::Texture& texture)
+{
+    if (!texture.isLoaded())
+        return;
+    
+    // Already uploaded ?
+    if (!texture.needsUpload())
+        return;
+
+    texture.setGPUResource(uploadTexture(texture.getTextureData()));
+}
+
 void engine::OpenGLRenderer::uploadMeshTextures(Mesh& mesh)
 {
     if (auto material = mesh.getMaterial())
@@ -1045,12 +1055,14 @@ void engine::OpenGLRenderer::uploadMeshTextures(Mesh& mesh)
             if (!texture)
                 continue;
 
+            if (!texture->isLoaded())
+                continue;
+
             // Already uploaded ?
-            if (texture->getGPUResource())
+            if (!texture->needsUpload())
                 continue;
 
             texture->setGPUResource(uploadTexture(texture->getTextureData()));
-            texture->setNeedsUpload(false);
         }
     }
 }
@@ -1064,27 +1076,107 @@ void engine::OpenGLRenderer::uploadPrimitiveTextures(Primitive& primitive)
             if (!texture)
                 continue;
 
+            if (!texture->isLoaded())
+                continue;
+
             // Already uploaded ?
-            if (texture->getGPUResource())
+            if (!texture->needsUpload())
                 continue;
 
             texture->setGPUResource(uploadTexture(texture->getTextureData()));
-            texture->setNeedsUpload(false);
         }
     }
 }
 
-std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTexture(const engine::TextureDataNew& textureData)
+std::shared_ptr<engine::SkyboxGPUResource> engine::OpenGLRenderer::uploadSkybox(const engine::CubemapPayload& payload)
+{
+    if (payload.faces.size() != 6)
+    {
+        logger.error("uploadSkybox requires 6 cubemap faces, got {}", payload.faces.size());
+
+        return nullptr;
+    }
+
+    auto resource = std::make_shared<OpenGLSkyboxGPUResource>();
+
+    // Create cubemap texture
+    glGenTextures(1, &resource->cubemapTexture);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, resource->cubemapTexture);
+
+    for (uint32_t i = 0; i < 6; ++i)
+    {
+        const auto& face = payload.faces[i];
+
+        GLenum format = GL_RGB;
+
+        switch (face.channels)
+        {
+        case 1:
+            format = GL_RED;
+            break;
+
+        case 3:
+            format = GL_RGB;
+            break;
+
+        case 4:
+            format = GL_RGBA;
+            break;
+
+        default:
+            logger.error("Unsupported cubemap face channel count: {}", face.channels);
+            continue;
+        }
+
+        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, format, face.width, face.height, 0, format, GL_UNSIGNED_BYTE, face.pixels.data());
+    }
+
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+
+    glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+
+    
+    // Create cube geometry
+    glGenVertexArrays(1, &resource->vao);
+    glGenBuffers(1, &resource->vbo);
+
+    glBindVertexArray(resource->vao);
+
+    glBindBuffer(GL_ARRAY_BUFFER, resource->vbo);
+
+    glBufferData(GL_ARRAY_BUFFER, sizeof(skyboxVertices), skyboxVertices, GL_STATIC_DRAW);
+
+    glEnableVertexAttribArray(0);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
+
+    glBindVertexArray(0);
+
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    return resource;
+}
+
+std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTexture(const engine::TextureData& textureData)
 {
     if (textureData.pixels.empty())
+    {
+        logger.error("OpenGLRenderer uploadTexture failed (no pixels data).");
         return nullptr;
+    }
 
     GLuint textureID{};
     glGenTextures(1, &textureID);
 
     if (textureID == 0)
     {
-        logger.error("glGenTextures failed.");
+        logger.error("OpenGLRenderer uploadTexture failed (glGenTextures).");
         return nullptr;
     }
 
@@ -1092,6 +1184,7 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
 
     const bool srgb = hasFlag(textureData.flags, TextureFlag_sRGB);
     const bool generateMipmaps = hasFlag(textureData.flags, TextureFlag_GenerateMipmaps);
+    const bool shouldRepeat = hasFlag(textureData.flags, TextureFlag_RepeatTexture);
 
     GLenum externalFormat{};
     GLenum internalFormat{};
@@ -1114,13 +1207,13 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
         break;
 
     default:
-        logger.error("Unsupported texture format.");
+        logger.error("OpenGLRenderer uploadTexture failed (Unsupported texture format).");
         glDeleteTextures(1, &textureID);
         return nullptr;
     }
 
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, hasFlag(textureData.flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, hasFlag(textureData.flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, generateMipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
@@ -1139,10 +1232,23 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
     }
 
+    // Compute thumbnail mip level (target thumbnail size = 64x64)
+    int level = 0;
+    int w = textureData.width;
+
+    while (w > TARGET_THUMB_SIZE)
+    {
+        w >>= 1;   // divide by 2
+        level++;
+    }
+
+    ubyte thumbnailLevel = level;
+
+
 #ifdef _DEBUG
     if (glGetError() != GL_NO_ERROR)
     {
-        logger.warn("OpenGL error after texture upload ({}x{}).", textureData.width, textureData.height);
+        logger.warn("OpenGLRenderer uploadTexture failed (OpenGL error after texture upload ({}x{}).", textureData.width, textureData.height);
     }
 #endif
 
@@ -1150,6 +1256,7 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
 
     auto resource = std::make_shared<OpenGLTextureGPUResource>();
     resource->textureID = textureID;
+    resource->thumbnailLevel = thumbnailLevel;
 
     return resource;
 }

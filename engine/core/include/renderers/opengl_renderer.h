@@ -8,6 +8,8 @@
 
 #include "../backends/opengl/opengl_texture_gpu_resource.h"
 
+#include "../backends/opengl/opengl_skybox_gpu_resource.h"
+
 namespace engine
 {
 	class OpenGLRenderer : public Renderer
@@ -15,6 +17,8 @@ namespace engine
 	public:
 		OpenGLRenderer(GLFWwindow* window, RenderMethod method);
 		virtual ~OpenGLRenderer();
+
+		
 
 		void uploadMesh(Mesh& mesh) override;
 		void uploadPrimitive(Primitive& primitive) override;
@@ -36,13 +40,18 @@ namespace engine
 		void uploadPrimitiveTextures(Primitive& primitive) override;
 		
 
+		void uploadEditorTexture(Texture& texture) override;
+		std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapPayload& payload) override;
+
+		
+
 
 	protected:
 		void loadShaders() override;
 
-		std::string_view getUniformSamplerName(TextureSlot type) const;
-		bool bind(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, const std::string& meshName, int baseUnit = Material::MATERIAL_BASE_UNIT, bool resetHasTextures = true) override;
-		void unbind(const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT) const override;
+		std::string_view getUniformSamplerName(TextureSlot slot) const;
+		bool bindShaderTextures(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, const std::string& meshName, int baseUnit = Material::MATERIAL_BASE_UNIT, bool resetHasTextures = true) override;
+		void unbindShaderTextures(const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT) const override;
 
 		void setShaderCommonUniforms(std::unique_ptr<Shader>& shader, std::shared_ptr<Material>& material, ShaderType type);
 
@@ -53,7 +62,7 @@ namespace engine
 		static void setupParticleInstancedLayout(GLuint instanceVBO); // TO REMOVE !!!!!!!!!!!!!!!!!!!!!!!!!!
 
 
-		std::shared_ptr<TextureGPUResource> uploadTexture(const TextureDataNew& textureData) override;
+		std::shared_ptr<TextureGPUResource> uploadTexture(const TextureData& textureData) override;
 
 		GLuint loadMTexture() override;
 		GLuint loadLUTTexture() override;

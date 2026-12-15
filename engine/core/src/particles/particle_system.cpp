@@ -55,7 +55,7 @@ void engine::ParticleSystem::setup(const std::shared_ptr<Material>& material, co
 	m_shaderSourceInstanced->init("shaders/ParticleSourceInstanced.vert", "shaders/ParticleSourceBasic.frag");
 
 	if (material && material->hasTextureMap())
-		material->loadTexturesAsync(TextureFlag_InvertY);
+		material->loadTexturesAsync(TextureFlag_InvertY | TextureFlag_GenerateMipmaps | TextureFlag_RepeatTexture);
 }
 
 void engine::ParticleSystem::geometrySetup()

@@ -2,6 +2,7 @@
 
 #include "../../include/managers/filesystem_manager.h"
 #include "../../include/managers/texture_manager.h"
+#include "../../include/managers/log_manager.h"
 
 using fsm = engine::FileSystemManager;
 
@@ -64,17 +65,18 @@ void engine::BlinnPhongMaterial::loadTexturesAsync(TextureFlags flags, std::func
             if (!texture)
                 return;
 
+            logger.info("Material {} received texture {}", (void*)this, texture->getPath());
+
             addTexture(texture);
 
             m_allTexturesLoaded = checkAllTexturesLoaded();
 
-            if (m_allTexturesLoaded && texturesLoadedCallback)
-            {
+            if (m_allTexturesLoaded && texturesLoadedCallback) {
                 texturesLoadedCallback(true);
             }
         };
 
-    auto requestTexture = [&](TextureSlot slot, const std::string& path)
+    auto requestTexture = [&](TextureSlot slot, const std::string& path, const TextureFlags flags)
         {
             if (path.empty())
                 return;
@@ -82,12 +84,12 @@ void engine::BlinnPhongMaterial::loadTexturesAsync(TextureFlags flags, std::func
             engine::TextureManager::requestLoadTextureAsync(slot, path, flags, onTextureLoaded);
         };
 
-    requestTexture(TextureSlot::Diffuse, m_diffuseTexPath);
-    requestTexture(TextureSlot::Specular, m_specularTexPath);
-    requestTexture(TextureSlot::Normal, m_normalTexPath);
-    requestTexture(TextureSlot::Height, m_heightTexPath);
-    requestTexture(TextureSlot::Emissive, m_emissiveTexPath);
-    requestTexture(TextureSlot::Opacity, m_opacityTexPath);
+    requestTexture(TextureSlot::Diffuse, m_diffuseTexPath, flags);
+    requestTexture(TextureSlot::Specular, m_specularTexPath, flags);
+    requestTexture(TextureSlot::Normal, m_normalTexPath, flags);
+    requestTexture(TextureSlot::Height, m_heightTexPath, flags);
+    requestTexture(TextureSlot::Emissive, m_emissiveTexPath, flags);
+    requestTexture(TextureSlot::Opacity, m_opacityTexPath, flags);
 }
 
 bool engine::BlinnPhongMaterial::checkAllTexturesLoaded() const

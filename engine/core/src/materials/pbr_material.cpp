@@ -73,104 +73,6 @@ void engine::PBRMaterial::loadTexturesAsync(TextureFlags flags, std::function<vo
     m_textures.clear();
     m_textures.reserve(8);
     
-    //// Load textures asynchronously
-    //// request load textures async on another thread
-    //engine::TextureManager::requestLoadTextureAsync(TextureSlot::Diffuse, m_diffuseTexPath, flipY);
-    //engine::TextureManager::requestLoadTextureAsync(TextureSlot::Normal, m_normalTexPath, flipY);
-    //    
-    //if (hasArmMap())
-    //{
-    //    // ao + roughness + metallic
-    //    engine::TextureManager::requestLoadTextureAsync(TextureSlot::ARM, m_armTexPath, flipY);
-    //}
-    //else if (hasRmMap())
-    //{
-    //    // roughness + metallic
-    //    engine::TextureManager::requestLoadTextureAsync(TextureSlot::RM, m_rmTexPath, flipY);
-    //    engine::TextureManager::requestLoadTextureAsync(TextureSlot::AO, m_aoTexPath, flipY);
-    //}
-    //else
-    //{
-    //    // no combined textures
-    //    engine::TextureManager::requestLoadTextureAsync(TextureSlot::Metallic, m_metallicTexPath, flipY);
-    //    engine::TextureManager::requestLoadTextureAsync(TextureSlot::Roughness, m_roughnessTexPath, flipY);
-    //    engine::TextureManager::requestLoadTextureAsync(TextureSlot::AO, m_aoTexPath, flipY);
-    //}
-    //    
-    //engine::TextureManager::requestLoadTextureAsync(TextureSlot::Height, m_heightTexPath, flipY);
-    //engine::TextureManager::requestLoadTextureAsync(TextureSlot::Emissive, m_emissiveTexPath, flipY);
-    //engine::TextureManager::requestLoadTextureAsync(TextureSlot::Opacity, m_opacityTexPath, flipY);
-
-
-
-    // Queue OpenGL execution on main thread
-    //if (hasDiffuseMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_diffuseTexPath, TextureSlot::Diffuse);
-    //if (hasNormalMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_normalTexPath, TextureSlot::Normal);
-
-    //if (hasArmMap())
-    //{
-    //    // ARM combined texture(ambient occlusion, roughness and metalness)
-    //    engine::TextureManager::enqueueAsyncTextureCreation(m_armTexPath, TextureSlot::ARM);
-    //}
-    //else if (hasRmMap())
-    //{
-    //    // RM combined texture(roughness and metalness)
-    //    engine::TextureManager::enqueueAsyncTextureCreation(m_rmTexPath, TextureSlot::RM);
-    //    if (hasAoMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_aoTexPath, TextureSlot::AO);
-    //}
-    //else
-    //{
-    //    if (hasMetallicMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_metallicTexPath, TextureSlot::Metallic);
-    //    if (hasRoughnessMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_roughnessTexPath, TextureSlot::Roughness);
-    //    if (hasAoMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_aoTexPath, TextureSlot::AO);
-    //}
-    //    
-    //if (hasHeightMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_heightTexPath, TextureSlot::Height);
-    //if (hasEmissiveMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_emissiveTexPath, TextureSlot::Emissive);
-    //if (hasOpacityMap()) engine::TextureManager::enqueueAsyncTextureCreation(m_opacityTexPath, TextureSlot::Opacity);
-
-    //// process queue
-    //engine::TextureManager::processLoadedTextures();
-
-    //
-    //// get loaded textures from cache
-    //addTexture(engine::TextureManager::getTextureFromCache(m_diffuseTexPath));
-    //addTexture(engine::TextureManager::getTextureFromCache(m_normalTexPath));
-
-
-    //if (hasArmMap())
-    //{
-    //    // ao + roughness + metalness
-    //    addTexture(engine::TextureManager::getTextureFromCache(m_armTexPath));
-    //}
-    //else if (hasRmMap())
-    //{
-    //    // roughness + metalness
-    //    addTexture(engine::TextureManager::getTextureFromCache(m_rmTexPath));
-    //    
-    //    // ao
-    //    addTexture(engine::TextureManager::getTextureFromCache(m_aoTexPath));
-    //}
-    //else
-    //{
-    //    addTexture(engine::TextureManager::getTextureFromCache(m_aoTexPath));
-    //    addTexture(engine::TextureManager::getTextureFromCache(m_roughnessTexPath));
-    //    addTexture(engine::TextureManager::getTextureFromCache(m_metallicTexPath));
-    //}
-
-    //addTexture(engine::TextureManager::getTextureFromCache(m_heightTexPath));
-    //addTexture(engine::TextureManager::getTextureFromCache(m_emissiveTexPath));
-    //addTexture(engine::TextureManager::getTextureFromCache(m_opacityTexPath));
-
-
-    //// Now compare expected vs loaded
-    //m_allTexturesLoaded = checkAllTexturesLoaded();
-
-    //if (texturesLoadedCallback)
-    //    texturesLoadedCallback(m_allTexturesLoaded);
-
-
-    
     m_allTexturesLoaded = false;
 
     auto onTextureLoaded =
@@ -184,13 +86,12 @@ void engine::PBRMaterial::loadTexturesAsync(TextureFlags flags, std::function<vo
 
             m_allTexturesLoaded = checkAllTexturesLoaded();
 
-            if (m_allTexturesLoaded && texturesLoadedCallback)
-            {
+            if (m_allTexturesLoaded && texturesLoadedCallback) {
                 texturesLoadedCallback(true);
             }
         };
 
-    auto requestTexture = [&](TextureSlot slot, const std::string& path)
+    auto requestTexture = [&](TextureSlot slot, const std::string& path, const TextureFlags flags)
         {
             if (path.empty())
                 return;
@@ -198,31 +99,31 @@ void engine::PBRMaterial::loadTexturesAsync(TextureFlags flags, std::function<vo
             engine::TextureManager::requestLoadTextureAsync(slot, path, flags, onTextureLoaded);
         };
 
-    requestTexture(TextureSlot::Diffuse, m_diffuseTexPath);
-    requestTexture(TextureSlot::Normal, m_normalTexPath);
+    requestTexture(TextureSlot::Diffuse, m_diffuseTexPath, flags);
+    requestTexture(TextureSlot::Normal, m_normalTexPath, flags);
 
     if (hasArmMap())
     {
         // ao + roughness + metallic
-        requestTexture(TextureSlot::ARM, m_armTexPath);
+        requestTexture(TextureSlot::ARM, m_armTexPath, flags);
     }
     else if (hasRmMap())
     {
         // roughness + metallic
-        requestTexture(TextureSlot::RM, m_rmTexPath);
-        requestTexture(TextureSlot::AO, m_aoTexPath);
+        requestTexture(TextureSlot::RM, m_rmTexPath, flags);
+        requestTexture(TextureSlot::AO, m_aoTexPath, flags);
     }
     else
     {
         // no combined textures
-        requestTexture(TextureSlot::Metallic, m_metallicTexPath);
-        requestTexture(TextureSlot::Roughness, m_roughnessTexPath);
-        requestTexture(TextureSlot::AO, m_aoTexPath);
+        requestTexture(TextureSlot::Metallic, m_metallicTexPath, flags);
+        requestTexture(TextureSlot::Roughness, m_roughnessTexPath, flags);
+        requestTexture(TextureSlot::AO, m_aoTexPath, flags);
     }
 
-    requestTexture(TextureSlot::Height, m_heightTexPath);
-    requestTexture(TextureSlot::Emissive, m_emissiveTexPath);
-    requestTexture(TextureSlot::Opacity, m_opacityTexPath);
+    requestTexture(TextureSlot::Height, m_heightTexPath, flags);
+    requestTexture(TextureSlot::Emissive, m_emissiveTexPath, flags);
+    requestTexture(TextureSlot::Opacity, m_opacityTexPath, flags);
 }
 
 bool engine::PBRMaterial::checkAllTexturesLoaded() const

@@ -35,6 +35,7 @@
 
 void engine::ImGuiEditor::init()
 {
+    // Load editor all icons from a single atlas image
     EditorHelper::registerIconAtlas();
 
     // register to imGui UI manager events
@@ -42,6 +43,12 @@ void engine::ImGuiEditor::init()
     {
         onEditorUIEvent(evt);
     });
+}
+
+engine::Texture* engine::ImGuiEditor::getAltasTexture()
+{
+    IconAtlas atlas = EditorHelper::getIconAtlas();
+    return atlas.getAtlasTexture();
 }
 
 void engine::ImGuiEditor::setScene(std::shared_ptr<Entity> rootEntity)

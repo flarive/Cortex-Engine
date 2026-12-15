@@ -941,7 +941,7 @@ void main()
     //vec3 mDiffuse = ToLinear(texture(material.texture_diffuse, fs_in.TexCoords).rgb); // gamma correction
     //vec3 mSpecular = ToLinear(vec3(0.23, 0.23, 0.23)); // gamma correction
     
-    vec3 mDiffuse = material.has_texture_diffuse_map ? texture(material.texture_diffuse, texCoords).rgb : vec3(0);
+    vec3 mDiffuse = material.has_texture_diffuse_map ? texture(material.texture_diffuse, texCoords).rgb : material.diffuse_color;
     vec3 mSpecular = vec3(0.23, 0.23, 0.23); // ???????????
 
     // Emissive: factor is always applied; texture (if present) modulates it

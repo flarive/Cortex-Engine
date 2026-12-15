@@ -10,33 +10,51 @@ bool engine::IconAtlas::load(const std::string& filePath, int atlasWidth, int at
 {
     m_atlasWidth = atlasWidth;
     m_atlasHeight = atlasHeight;
-
     
     SceneSettings& sceneSettings = engine::Singleton::getInstance()->sceneSettings();
-
-    std::shared_ptr<Texture> atlasTexture{};
+  
     if (sceneSettings.method == RenderMethod::PBR)
     {
         // You only need TextureFlag_InvertY in your Blinn‑Phong path because that shader samples textures in a different UV convention than your PBR renderer.
         // Your PBR pipeline already assumes OpenGL’s native texture origin(bottom‑left), while your Blinn‑Phong path assumes a top‑left origin(DirectX / image‑editor convention).
-        atlasTexture = TextureManager::loadTexture(filePath.c_str(), TextureSlot::Diffuse, TextureFlag_InvertY);
+        m_atlasTexture = TextureManager::loadTexture(filePath.c_str(), TextureSlot::Diffuse, TextureFlag_InvertY);
     }
     else
     {
-        atlasTexture = TextureManager::loadTexture(filePath.c_str(), TextureSlot::Diffuse);
+        m_atlasTexture = TextureManager::loadTexture(filePath.c_str(), TextureSlot::Diffuse);
     }
 
-    if (atlasTexture)
+    return true;
+}
+
+GLuint engine::IconAtlas::getTextureID() const
+{
+    auto resource = m_atlasTexture->getGPUResource();
+    if (!resource)
+        return 0;
+
+    // hard coded openGL here ?????????????
+    auto resource2 = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(resource);
+    if (resource2)
     {
-        // OpenGLTextureGPUResource here why ????????????? Should not !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-        auto resource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(atlasTexture->getGPUResource());
-        if (resource)
-        {
-            m_textureID = resource->textureID;
-        }
+        return resource2->textureID;
     }
 
-    return (m_textureID != 0);
+    return 0;
+}
+
+bool engine::IconAtlas::isAtlasLoaded() const
+{
+    return m_atlasTexture->isLoaded();
+}
+
+bool engine::IconAtlas::isAtlasUploaded() const
+{
+    auto resource = m_atlasTexture->getGPUResource();
+    if (resource)
+        return true;
+
+    return false;
 }
 
 void engine::IconAtlas::registerIcon(unsigned int iconEnum, int x, int y, int w, int h)

@@ -3,7 +3,7 @@
 #include "core/include/app/opengl_app.h"
 #include "core/include/engine.h"
 
-#include "../scene/myscene0.h" // blinnphong empty scene
+#include "../scene/myscene0.h" // blinnphong simple triangle
 #include "../scene/myscene1.h" // blinnphong with skybox
 #include "../scene/myscene2.h" // blinnphong cushion
 #include "../scene/myscene3.h" // PBR balls with HDR background
@@ -27,7 +27,7 @@
 using namespace std;
 using namespace engine;
 
-using MyApp1Scene = MyScene1;
+using MyApp1Scene = MyScene16;
 
 class MyApp1 final : public OpenGLApp
 {

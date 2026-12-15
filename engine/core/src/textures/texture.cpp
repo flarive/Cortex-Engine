@@ -10,9 +10,19 @@
 //    //logger.trace("Texture constructor called");
 //}
 
-engine::Texture::Texture(const TextureSlot& type, const std::string& path, const TextureDataNew& textureData)
+engine::Texture::Texture(const TextureSlot& type, const std::string& path, const TextureData& textureData)
     : m_type(type), m_path(path), m_textureData(textureData)
 {
+}
+
+const bool engine::Texture::needsUpload() const
+{
+    return m_gpuResource == nullptr;
+}
+
+const bool engine::Texture::isLoaded() const
+{
+    return !m_textureData.pixels.empty();
 }
 
 //engine::Texture::~Texture()

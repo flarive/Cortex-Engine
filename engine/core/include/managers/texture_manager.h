@@ -41,17 +41,7 @@ namespace engine
     };
 
 
-    struct TextureData final {
-        GLuint id;
-        unsigned char* data;
-        std::string filePath;
-        int width;
-        int height;
-        int nbComponents;
-        ubyte thumbnailLevel;
-    };
-
-
+ 
     struct TextureLoadResult final {
         std::future<TexturePayload> future;
         bool ready = false;
@@ -67,20 +57,36 @@ namespace engine
         ubyte thumbnailLevel;
     };
 
-    struct AsyncTextureLoadResult
+    struct AsyncTextureLoadResult final
     {
         std::future<TexturePayload> future;
         bool uploaded{ false };
 
-        std::function<void(const std::string&, std::shared_ptr<Texture>)> callback;
+        // multiple callback support
+        std::vector<std::function<void(const std::string&, std::shared_ptr<Texture>)>> callbacks;
+    };
+
+    struct CubemapFaceData final
+    {
+        int width{};
+        int height{};
+        int channels{};
+
+        std::vector<unsigned char> pixels;
+    };
+
+    struct CubemapPayload final
+    {
+        std::vector<CubemapFaceData> faces;
     };
 
 
     namespace TextureManagerInternal {
-        extern std::unordered_map<std::string, AsyncTextureLoadResult> asyncLoadingTextureCache;
+        extern std::mutex asyncLoadingTextureCacheMutex;
+        extern std::unordered_map<std::string, AsyncTextureLoadResult> asyncLoadingTextureCache; // key must be the texture full absolute path
+        
         extern std::mutex textureCacheMutex;
         extern std::unordered_map<std::string, std::shared_ptr<Texture>> textureCache; // key must be the texture full absolute path
-        extern std::unordered_map<std::string, TextureData> textureDataCache; // key must be the texture full absolute path
     }
 
 
@@ -99,28 +105,28 @@ namespace engine
 
         
 
-        // Asynchronous textures loading
+        // Asynchronous textures loading (recommended)
         static void requestLoadTextureAsync(TextureSlot slot, const std::string& path, TextureFlags flags = TextureFlag_None, std::function<void(const std::string&, std::shared_ptr<Texture>)> callback = nullptr);
         static void processLoadTexturesAsync();
         
         
         // shoud be moved to renderer
-        static GLuint createSolidColorTexture(unsigned char r, unsigned char g, unsigned char b, unsigned char a);
-        static GLuint loadCubemap(const std::vector<std::string>& faces);
+        //static GLuint createSolidColorTexture(unsigned char r, unsigned char g, unsigned char b, unsigned char a);
+        //static GLuint loadCubemap(const std::vector<std::string>& faces);
+        static CubemapPayload loadCubemap(const std::vector<std::string>& paths);
         static GLuint loadHDRImage(const std::string& path, bool alpha = false, TextureFlags flags = TextureFlag_RepeatTexture);
 
 
 
         static TexturePayload loadTextureFromFile(const std::string& path, const TextureSlot& slot, TextureFlags flags = TextureFlag_None);
 
-        static TextureDataNew loadTextureFromMemory(const unsigned char* data, size_t size, const char* path, TextureFlags flags = TextureFlag_RepeatTexture | TextureFlag_GenerateMipmaps);
-        static TextureDataNew loadUncompressedTexture(const unsigned char* data, unsigned int width, unsigned int height, TextureFlags flags = TextureFlag_RepeatTexture | TextureFlag_GenerateMipmaps);
+        static TextureData loadTextureFromMemory(const unsigned char* data, size_t size, const char* path, TextureFlags flags = TextureFlag_RepeatTexture | TextureFlag_GenerateMipmaps);
+        static TextureData loadUncompressedTexture(const unsigned char* data, unsigned int width, unsigned int height, TextureFlags flags = TextureFlag_RepeatTexture | TextureFlag_GenerateMipmaps);
 
-        static void checkTextureIsValid(GLuint textureID);
         
-        // ??????????????????????????
-        static const TextureData* getTextureData(const std::string& texturePath);
-
+        // do not delete !!!! move it !
+        //static void checkTextureIsValid(GLuint textureID);
+        
 
         static const std::shared_ptr<Texture> getTextureFromCache(const std::string& path);
         

@@ -7,7 +7,8 @@ using namespace engine;
 MyScene2::MyScene2(const string& _title, std::weak_ptr<App> _app) : Scene(_title, _app, SceneSettings
     {
         .method = RenderMethod::BlinnPhong,
-        .shadowIntensity = 2.0f
+        .shadowIntensity = 2.0f,
+        .enableGammaCorrection = true
     })
 {
     // my application specific state gets initialized here

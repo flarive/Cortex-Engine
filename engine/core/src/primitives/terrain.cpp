@@ -33,9 +33,11 @@ void engine::Terrain::setup(const std::shared_ptr<Material>& material, const UvM
     auto allTexturesLoaded = [this](bool) {
         if (this->m_material && this->m_material->hasHeightMap())
         {
-            const TextureData* data = TextureManager::getTextureData(this->m_material->getHeightTexPath());
-            m_textureWidth = data->width;
-            m_textureHeight = data->height;
+            if (const std::shared_ptr<Texture> texture = TextureManager::getTextureFromCache(this->m_material->getHeightTexPath()))
+            {
+                m_textureWidth = texture->getTextureData().width;
+                m_textureHeight = texture->getTextureData().height;
+            }
         }
         else
         {
@@ -48,7 +50,7 @@ void engine::Terrain::setup(const std::shared_ptr<Material>& material, const UvM
 
     if (m_material)
     {
-        m_material->loadTexturesAsync(TextureFlag_InvertY, allTexturesLoaded);
+        m_material->loadTexturesAsync(TextureFlag_InvertY | TextureFlag_GenerateMipmaps | TextureFlag_RepeatTexture, allTexturesLoaded);
     }
     else
     {

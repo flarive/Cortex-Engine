@@ -21,9 +21,9 @@ engine::Material::Material(CombinedTexture mode, const std::string& diffuseTexPa
 {
 }
 
-std::string_view engine::Material::getUniformSamplerName(TextureSlot type) const
+std::string_view engine::Material::getUniformSamplerName(TextureSlot slot) const
 {
-    switch (type)
+    switch (slot)
     {
     case TextureSlot::Diffuse:  return "texture_diffuse";
     case TextureSlot::Specular: return "texture_specular";

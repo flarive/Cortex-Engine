@@ -34,8 +34,8 @@ namespace engine
         void displayMaterial(const std::shared_ptr<Material>& material, size_t index);
 
         void displayColor(const Color& color, const std::string& textType);
-        void displayBlinnPhongTexture(const TextureData* textData, const std::string& label, TextureSlot slot, const std::shared_ptr<BlinnPhongMaterial>& material);
-        void displayPBRTexture(const TextureData* textData, const std::string& label, TextureSlot slot, const std::shared_ptr<PBRMaterial>& material);
+        void displayBlinnPhongTexture(const std::shared_ptr<Texture> texture, const std::string& label, TextureSlot slot, const std::shared_ptr<BlinnPhongMaterial>& material);
+        void displayPBRTexture(const std::shared_ptr<Texture> texture, const std::string& label, TextureSlot slot, const std::shared_ptr<PBRMaterial>& material);
         
         void displayBlinnPhongTextureControl(TextureSlot slot, const std::shared_ptr<BlinnPhongMaterial>& material);
         void displayPBRTextureControl(TextureSlot slot, const std::shared_ptr<PBRMaterial>& material);

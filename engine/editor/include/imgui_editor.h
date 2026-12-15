@@ -46,6 +46,8 @@ namespace engine
 
 		void renderViewGuizmo(glm::mat4& projection, glm::mat4& view, bool displayViewTransformGuizmo);
 
+		Texture* getAltasTexture();
+
 
 	private:
 		std::shared_ptr<Entity> m_rootEntity{};

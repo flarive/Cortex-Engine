@@ -221,7 +221,7 @@ std::shared_ptr<engine::Mesh> engine::AssimpMeshLoader::processMesh(aiMesh* mesh
 
     // load all textures asynchronously
     if (m_materials.back()->hasTextureMap())
-        m_materials.back()->loadTexturesAsync();
+        m_materials.back()->loadTexturesAsync(TextureFlag_GenerateMipmaps);
 
     // load boneIds and weights
     if (m_hasBones)
@@ -503,7 +503,7 @@ std::string engine::AssimpMeshLoader::getTexture(const aiScene* scene, aiMateria
             const aiTexture* aiTex = scene->mTextures[index];
 
 
-            TextureDataNew textureData;
+            TextureData textureData;
 
             if (aiTex->mHeight == 0)
             {
@@ -518,9 +518,6 @@ std::string engine::AssimpMeshLoader::getTexture(const aiScene* scene, aiMateria
 
             // Cache result
             TextureManagerInternal::textureCache[path] = std::make_shared<Texture>(slot, path, textureData);
-            //TextureManagerInternal::textureDataCache[path] = TextureData{ result.textureID, reinterpret_cast<unsigned char*>(aiTex->pcData), path, result.width, result.height, result.nbComponents, result.thumbnailLevel };
-            // ?????????????????????
-            TextureManagerInternal::textureDataCache[path] = TextureData{ 0, reinterpret_cast<unsigned char*>(aiTex->pcData), path, textureData.width, textureData.height, textureData.channels, 0 };
         }
 
         // just to avoid loading 2 times the same texture path

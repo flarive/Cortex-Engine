@@ -120,6 +120,8 @@ namespace engine
 
 		static void drawTextRightAlign(const char* txt, const ImVec4& textColor);
 
+		static engine::IconAtlas getIconAtlas() { return m_iconAtlas; }
+
 	private:
 		static const float ROW_HEIGHT;
 

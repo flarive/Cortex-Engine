@@ -3,6 +3,12 @@
 #include "../../../core/include/managers/filesystem_manager.h"
 #include "../../../core/include/managers/log_manager.h"
 
+
+#include "../../../core/include/backends/opengl/opengl_texture_gpu_resource.h"
+
+
+
+
 engine::MaterialWidget::MaterialWidget() : ImGuiElement(Category::Widget, "MaterialSubComponentWidget")
 {
     logger.trace("MaterialWidget constructor called");
@@ -85,29 +91,29 @@ void engine::MaterialWidget::displayMaterial(const std::shared_ptr<Material>& ma
                     displayColor(pbrMaterial->getBaseColorFactor(), "Base Color Factor");
                     displayColor(pbrMaterial->getEmissiveColorFactor(), "Emissive Color Factor");
 
-                    displayPBRTexture(TextureManager::getTextureData(pbrMaterial->getDiffuseTexPath()), "Diffuse", TextureSlot::Diffuse, pbrMaterial);
-                    displayPBRTexture(TextureManager::getTextureData(pbrMaterial->getNormalTexPath()), "Normal", TextureSlot::Normal, pbrMaterial);
+                    displayPBRTexture(TextureManager::getTextureFromCache(pbrMaterial->getDiffuseTexPath()), "Diffuse", TextureSlot::Diffuse, pbrMaterial);
+                    displayPBRTexture(TextureManager::getTextureFromCache(pbrMaterial->getNormalTexPath()), "Normal", TextureSlot::Normal, pbrMaterial);
 
                     if (pbrMaterial->hasArmMap())
                     {
-                        displayPBRTexture(TextureManager::getTextureData(pbrMaterial->getArmTexPath()), "AO + Roughness + Metallic", TextureSlot::ARM, pbrMaterial);
+                        displayPBRTexture(TextureManager::getTextureFromCache(pbrMaterial->getArmTexPath()), "AO + Roughness + Metallic", TextureSlot::ARM, pbrMaterial);
 
                     }
                     else if (pbrMaterial->hasRmMap())
                     {
-                        displayPBRTexture(TextureManager::getTextureData(pbrMaterial->getAoTexPath()), "Ambient Occlusion", TextureSlot::AO, pbrMaterial);
-                        displayPBRTexture(TextureManager::getTextureData(pbrMaterial->getRmTexPath()), "Roughness + Metallic", TextureSlot::RM, pbrMaterial);
+                        displayPBRTexture(TextureManager::getTextureFromCache(pbrMaterial->getAoTexPath()), "Ambient Occlusion", TextureSlot::AO, pbrMaterial);
+                        displayPBRTexture(TextureManager::getTextureFromCache(pbrMaterial->getRmTexPath()), "Roughness + Metallic", TextureSlot::RM, pbrMaterial);
                     }
                     else
                     {
-                        displayPBRTexture(TextureManager::getTextureData(pbrMaterial->getAoTexPath()), "Ambient Occlusion", TextureSlot::AO, pbrMaterial);
-                        displayPBRTexture(TextureManager::getTextureData(pbrMaterial->getRoughnessTexPath()), "Roughness", TextureSlot::Roughness, pbrMaterial);
-                        displayPBRTexture(TextureManager::getTextureData(pbrMaterial->getMetallicTexPath()), "Metallic", TextureSlot::Metallic, pbrMaterial);
+                        displayPBRTexture(TextureManager::getTextureFromCache(pbrMaterial->getAoTexPath()), "Ambient Occlusion", TextureSlot::AO, pbrMaterial);
+                        displayPBRTexture(TextureManager::getTextureFromCache(pbrMaterial->getRoughnessTexPath()), "Roughness", TextureSlot::Roughness, pbrMaterial);
+                        displayPBRTexture(TextureManager::getTextureFromCache(pbrMaterial->getMetallicTexPath()), "Metallic", TextureSlot::Metallic, pbrMaterial);
                     }
 
-                    displayPBRTexture(TextureManager::getTextureData(pbrMaterial->getHeightTexPath()), "Height", TextureSlot::Height, pbrMaterial);
-                    displayPBRTexture(TextureManager::getTextureData(pbrMaterial->getEmissiveTexPath()), "Emissive", TextureSlot::Emissive, pbrMaterial);
-                    displayPBRTexture(TextureManager::getTextureData(pbrMaterial->getOpacityTexPath()), "Opacity", TextureSlot::Opacity, pbrMaterial);
+                    displayPBRTexture(TextureManager::getTextureFromCache(pbrMaterial->getHeightTexPath()), "Height", TextureSlot::Height, pbrMaterial);
+                    displayPBRTexture(TextureManager::getTextureFromCache(pbrMaterial->getEmissiveTexPath()), "Emissive", TextureSlot::Emissive, pbrMaterial);
+                    displayPBRTexture(TextureManager::getTextureFromCache(pbrMaterial->getOpacityTexPath()), "Opacity", TextureSlot::Opacity, pbrMaterial);
                 }
             }
             else
@@ -120,12 +126,12 @@ void engine::MaterialWidget::displayMaterial(const std::shared_ptr<Material>& ma
                     displayColor(blinnPhongMaterial->getDiffuseColor(), "Diffuse color");
                     displayColor(blinnPhongMaterial->getSpecularColor(), "Specular color");
 
-                    displayBlinnPhongTexture(TextureManager::getTextureData(blinnPhongMaterial->getDiffuseTexPath()), "Diffuse", TextureSlot::Diffuse, blinnPhongMaterial);
-                    displayBlinnPhongTexture(TextureManager::getTextureData(blinnPhongMaterial->getSpecularTexPath()), "Specular", TextureSlot::Specular, blinnPhongMaterial);
-                    displayBlinnPhongTexture(TextureManager::getTextureData(blinnPhongMaterial->getNormalTexPath()), "Normal", TextureSlot::Normal, blinnPhongMaterial);
-                    displayBlinnPhongTexture(TextureManager::getTextureData(blinnPhongMaterial->getHeightTexPath()), "Height", TextureSlot::Height, blinnPhongMaterial);
-                    displayBlinnPhongTexture(TextureManager::getTextureData(blinnPhongMaterial->getEmissiveTexPath()), "Emissive", TextureSlot::Emissive, blinnPhongMaterial);
-                    displayBlinnPhongTexture(TextureManager::getTextureData(blinnPhongMaterial->getOpacityTexPath()), "Opacity", TextureSlot::Opacity, blinnPhongMaterial);
+                    displayBlinnPhongTexture(TextureManager::getTextureFromCache(blinnPhongMaterial->getDiffuseTexPath()), "Diffuse", TextureSlot::Diffuse, blinnPhongMaterial);
+                    displayBlinnPhongTexture(TextureManager::getTextureFromCache(blinnPhongMaterial->getSpecularTexPath()), "Specular", TextureSlot::Specular, blinnPhongMaterial);
+                    displayBlinnPhongTexture(TextureManager::getTextureFromCache(blinnPhongMaterial->getNormalTexPath()), "Normal", TextureSlot::Normal, blinnPhongMaterial);
+                    displayBlinnPhongTexture(TextureManager::getTextureFromCache(blinnPhongMaterial->getHeightTexPath()), "Height", TextureSlot::Height, blinnPhongMaterial);
+                    displayBlinnPhongTexture(TextureManager::getTextureFromCache(blinnPhongMaterial->getEmissiveTexPath()), "Emissive", TextureSlot::Emissive, blinnPhongMaterial);
+                    displayBlinnPhongTexture(TextureManager::getTextureFromCache(blinnPhongMaterial->getOpacityTexPath()), "Opacity", TextureSlot::Opacity, blinnPhongMaterial);
                 }
             }
 
@@ -328,20 +334,32 @@ void engine::MaterialWidget::displayColor(const Color& color, const std::string&
     ImGui::PopStyleVar(2); // ItemSpacing + FramePadding
 }
 
-void engine::MaterialWidget::displayBlinnPhongTexture(const TextureData* textData, const std::string& label, TextureSlot slot, const std::shared_ptr<BlinnPhongMaterial>& material)
+void engine::MaterialWidget::displayBlinnPhongTexture(const std::shared_ptr<Texture> texture, const std::string& label, TextureSlot slot, const std::shared_ptr<BlinnPhongMaterial>& material)
 {
-	if (!textData || textData->filePath.empty())
-	{
+	if (!texture || texture->getPath().empty())	{
 		return; // Skip if the texture path is empty
 	}
+
+    const TextureData& data = texture->getTextureData();
+
+    auto resource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(texture->getGPUResource());
+    if (!resource)
+        return;
+
     
     ImGui::TableNextRow();
 
 
+
+
     // get thumbnail from mipmaps on GPU side
     ImGui::TableSetColumnIndex(0);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, textData->thumbnailLevel);
-    ImGui::Image((ImTextureID)textData->id, ImVec2(TARGET_THUMB_SIZE, TARGET_THUMB_SIZE));
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, resource->thumbnailLevel);
+    
+
+    
+    
+    ImGui::Image((ImTextureID)resource->textureID, ImVec2(TARGET_THUMB_SIZE, TARGET_THUMB_SIZE));
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
 
 
@@ -369,7 +387,7 @@ void engine::MaterialWidget::displayBlinnPhongTexture(const TextureData* textDat
 
             ImGui::TableNextColumn();
             {
-                std::string resolution = std::format("ID:{} {}x{}", textData->id, textData->width, textData->height);
+                std::string resolution = std::format("ID:{} {}x{}", resource->textureID, data.width, data.height);
 				//auto tagColors = getImageSizeTagColor(textData->width, textData->height);
                 //EditorHelper::drawTagRightAligned(resolution.c_str(), tagColors.bg, tagColors.fg, ROW_HEIGHT);
                 //ImGui::Text("%s", resolution.c_str());
@@ -383,7 +401,7 @@ void engine::MaterialWidget::displayBlinnPhongTexture(const TextureData* textDat
             ImGui::TableNextColumn();
             {
                 ImGui::PushStyleColor(ImGuiCol_Text, GREY_TEXT_COLOR);
-                ImGui::Text(FileSystemManager::getFileName(textData->filePath).c_str());
+                ImGui::Text(FileSystemManager::getFileName(texture->getPath()).c_str());
                 ImGui::PopStyleColor();
             }
 
@@ -408,20 +426,25 @@ void engine::MaterialWidget::displayBlinnPhongTexture(const TextureData* textDat
     ImGui::PopStyleVar(2); // ItemSpacing + FramePadding
 }
 
-void engine::MaterialWidget::displayPBRTexture(const TextureData* textData, const std::string& label, TextureSlot slot, const std::shared_ptr<PBRMaterial>& material)
+void engine::MaterialWidget::displayPBRTexture(const std::shared_ptr<Texture> texture, const std::string& label, TextureSlot slot, const std::shared_ptr<PBRMaterial>& material)
 {
-    if (!textData || textData->filePath.empty())
-    {
+    if (!texture || texture->getPath().empty()) {
         return; // Skip if the texture path is empty
     }
+
+    const TextureData& data = texture->getTextureData();
+
+    auto resource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(texture->getGPUResource());
+    if (!resource)
+        return;
 
     ImGui::TableNextRow();
 
 
     // get thumbnail from mipmaps on GPU side
     ImGui::TableSetColumnIndex(0);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, textData->thumbnailLevel);
-    ImGui::Image((ImTextureID)textData->id, ImVec2(TARGET_THUMB_SIZE, TARGET_THUMB_SIZE));
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, resource->thumbnailLevel);
+    ImGui::Image((ImTextureID)resource->textureID, ImVec2(TARGET_THUMB_SIZE, TARGET_THUMB_SIZE));
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
 
 
@@ -449,7 +472,7 @@ void engine::MaterialWidget::displayPBRTexture(const TextureData* textData, cons
 
             ImGui::TableNextColumn();
             {
-                std::string resolution = std::format("ID:{} {}x{}", textData->id, textData->width, textData->height);
+                std::string resolution = std::format("ID:{} {}x{}", resource->textureID, data.width, data.height);
                 //auto tagColors = getImageSizeTagColor(textData->width, textData->height);
                 //EditorHelper::drawTagRightAligned(resolution.c_str(), tagColors.bg, tagColors.fg, ROW_HEIGHT);
                 //ImGui::Text("%s", resolution.c_str());
@@ -463,7 +486,7 @@ void engine::MaterialWidget::displayPBRTexture(const TextureData* textData, cons
             ImGui::TableNextColumn();
             {
                 ImGui::PushStyleColor(ImGuiCol_Text, GREY_TEXT_COLOR);
-                ImGui::Text(FileSystemManager::getFileName(textData->filePath).c_str());
+                ImGui::Text(FileSystemManager::getFileName(texture->getPath()).c_str());
                 ImGui::PopStyleColor();
             }
 

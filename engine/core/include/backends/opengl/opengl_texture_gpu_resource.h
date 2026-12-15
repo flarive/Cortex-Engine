@@ -10,5 +10,6 @@ namespace engine
     {
     public:
         GLuint textureID{};
+        ubyte thumbnailLevel{};
     };
 }

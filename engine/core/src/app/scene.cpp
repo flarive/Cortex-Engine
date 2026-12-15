@@ -91,6 +91,10 @@ void engine::Scene::after_init_internal()
     // Fill imGui debug window with current scene hierarchy
     #if EDITOR_MODE
     m_editor.init();
+    
+    if (Texture* atlasTexture = m_editor.getAltasTexture())
+        m_renderer->uploadEditorTexture(*atlasTexture);
+
     m_editor.setScene(m_entityManager.getRootEntity());
     m_editor.initEditor();
     #endif

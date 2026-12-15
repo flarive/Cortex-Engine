@@ -14,9 +14,16 @@ namespace engine
 		std::unique_ptr<Shader> blinnPhongShader{};
 		std::unique_ptr<Shader> blinnPhongShaderTessellation{};
 
-		// Skybox shader
-		std::unique_ptr<Shader> skyboxReflectionShader{};
+		// Simple background shader
 		std::unique_ptr<Shader> backgroundShader{};
+
+		// Skybox background shader
+		std::unique_ptr<Shader> skyboxShader{};
+		std::unique_ptr<Shader> skyboxReflectionShader{};
+		
+		
+
+
 		
 		OpenGLBlinnPhongRenderer(GLFWwindow* window);
 		~OpenGLBlinnPhongRenderer() override;

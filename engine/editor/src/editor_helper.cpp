@@ -1048,7 +1048,7 @@ const engine::IconUV& engine::EditorHelper::getEntityTypeMediumIcon(const engine
 
 GLuint engine::EditorHelper::getIconAtlasTexture()
 {
-    return m_iconAtlas.getTextureID();
+    return m_iconAtlas.getTextureID(); // aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 }
 /// <summary>
 /// Hack FL !!!!!!!!!!!!!!! Collapsing header with checkbox

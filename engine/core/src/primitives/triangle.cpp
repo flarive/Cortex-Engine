@@ -41,7 +41,7 @@ void engine::Triangle::setup(const std::shared_ptr<Material>& material,
     geometrySetup();
 
     if (material && material->hasTextureMap())
-        material->loadTexturesAsync(TextureFlag_InvertY);
+        material->loadTexturesAsync(TextureFlag_InvertY | TextureFlag_GenerateMipmaps | TextureFlag_RepeatTexture);
 }
 
 void engine::Triangle::geometrySetup()

@@ -57,7 +57,8 @@ void engine::OpenGLBlinnPhongRenderer::setup(int width, int height, const std::s
 void engine::OpenGLBlinnPhongRenderer::setSkybox(const std::vector<std::string>& faces)
 {
     m_skybox = std::make_shared<Skybox>();
-    m_skybox->setup(faces);
+    const CubemapPayload payload = m_skybox->setup(faces);
+    m_skybox->setGPUResource(uploadSkybox(payload));
 }
 
 void engine::OpenGLBlinnPhongRenderer::loop(int width, int height, std::shared_ptr<Camera>& camera, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::function<void()> updateUI, const std::string& hash)
@@ -126,6 +127,9 @@ void engine::OpenGLBlinnPhongRenderer::loadShaders()
     blinnPhongShaderTessellation = std::make_unique<OpenGLShader>("blinnphongTessellation");
     blinnPhongShaderTessellation->init("shaders/renderer/blinnphong/blinn-phong.vert", "shaders/renderer/shared/height.tcs", "shaders/renderer/shared/height.tes", nullptr, "shaders/renderer/blinnphong/blinn-phong.frag");
     
+    // skybox shader
+    skyboxShader = std::make_unique<OpenGLShader>("skybox");
+    skyboxShader->init("shaders/skybox.vert", "shaders/skybox.frag");
 
     // skybox reflection shader
     skyboxReflectionShader = std::make_unique<OpenGLShader>("cubemap");
@@ -274,8 +278,8 @@ void engine::OpenGLBlinnPhongRenderer::renderDebug(const engine::FrameData& fram
 
 void engine::OpenGLBlinnPhongRenderer::renderSkybox(const engine::FrameData& frameData, const engine::SceneSettings& settings)
 {
-    if (m_skybox)
-        m_skybox->draw(frameData.projection, frameData.view);  // this handles view matrix stripping translation inside
+    //if (m_skybox)
+    //    m_skybox->draw(frameData.projection, frameData.view);  // this handles view matrix stripping translation inside
 }
 
 void engine::OpenGLBlinnPhongRenderer::setupBlinnPhongPass(const engine::FrameData& frameData, const engine::SceneSettings& settings)
@@ -378,6 +382,7 @@ void engine::OpenGLBlinnPhongRenderer::clean()
     // delete shaders
     blinnPhongShader->clean();
     blinnPhongShaderTessellation->clean();
+    skyboxShader->clean();
     skyboxReflectionShader->clean();
     backgroundShader->clean();
 

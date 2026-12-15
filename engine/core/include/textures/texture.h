@@ -27,7 +27,7 @@ namespace engine
     };
 
 
-    struct TextureDataNew final
+    struct TextureData final
     {
         int width{};
         int height{};
@@ -81,22 +81,13 @@ namespace engine
     class Texture : private NonCopyableButMovable
     {
     public:
-
-        
-        
-
 		Texture() = default;
-        Texture(const TextureSlot& type, const std::string& path, const TextureDataNew& textureData);
+        Texture(const TextureSlot& type, const std::string& path, const TextureData& textureData);
 		~Texture() = default;
-
-
         
 
         // override a little NonCopyableButMovable
         Texture(Texture&&) = default;
-
-
-
 
 
         void setGPUResource(std::shared_ptr<TextureGPUResource> resource) { m_gpuResource = resource; }
@@ -104,13 +95,11 @@ namespace engine
 
 
 
-        const TextureDataNew& getTextureData() const { return m_textureData; }
+        const TextureData& getTextureData() const { return m_textureData; }
 
-        const bool isLoaded() const { return m_isLoaded; }
-        void setIsLoaded(bool value) { m_isLoaded = value; }
+        const bool isLoaded() const;
 
-        const bool needsUpload() const { return m_needsUpload; }
-        void setNeedsUpload(bool value) { m_needsUpload = value; }
+        const bool needsUpload() const;
 
         const TextureSlot getType() const { return m_type; }
         void setType(const TextureSlot value) { m_type = value; }
@@ -125,18 +114,11 @@ namespace engine
         TextureSlot m_type{};
         std::string m_path{};
         Color m_color{};
-        int m_thumbnailLevel{};   // chosen mipmap level for thumbnails
-        
 
-
-        bool m_isLoaded{ false };
-        bool m_needsUpload{ true }; // really needed ?
-
-
+        // CPU resource
+        TextureData m_textureData;
 
         // GPU resource (abstract)
         std::shared_ptr<TextureGPUResource> m_gpuResource{};
-
-        TextureDataNew m_textureData;
     };
 }

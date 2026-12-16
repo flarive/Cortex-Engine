@@ -39,7 +39,7 @@ std::shared_ptr<engine::Texture> engine::TextureManager::loadTexture(const std::
     unsigned char* data = SOIL_load_image(path.c_str(), &width, &height, &nrComponents, SOIL_LOAD_AUTO);
 
     if (hasFlag(flags, TextureFlag_InvertY))
-        flipImageVertically2(data, width, height, nrComponents);
+        flipImageVertically(data, width, height, nrComponents);
 
 
     TextureData textureData{};
@@ -201,21 +201,26 @@ void engine::TextureManager::processLoadTexturesAsync()
 
             std::vector<unsigned char> pixels;
 
-            if (payload.rawData)
-            {
-                const size_t imageSize = static_cast<size_t>(payload.width) * static_cast<size_t>(payload.height) * static_cast<size_t>(payload.components);
-                pixels.assign(payload.rawData, payload.rawData + imageSize);
-            }
-
             TextureData textureData
             {
                 payload.width,
                 payload.height,
                 payload.components,
                 getTextureFormat(payload.components),
-                payload.flags,
-                std::move(pixels)
+                payload.flags
             };
+
+
+            if (payload.type == TextureSourceType::RawPixels && payload.rawData)
+            {
+                const size_t imageSize = static_cast<size_t>(payload.width) * static_cast<size_t>(payload.height) * static_cast<size_t>(payload.components);
+                pixels.assign(payload.rawData, payload.rawData + imageSize);
+                textureData.pixels = pixels;
+            }
+            else if (payload.type == TextureSourceType::KTXTexture && payload.ktxData)
+            {
+                textureData.ktxTexture = payload.ktxData;
+            }
 
             auto texture = std::make_shared<Texture>(payload.slot, texturePath, std::move(textureData));
 
@@ -247,7 +252,7 @@ void engine::TextureManager::processLoadTexturesAsync()
     }
 }
 
-void engine::TextureManager::flipImageVertically2(unsigned char* data, int width, int height, int nrComponents)
+void engine::TextureManager::flipImageVertically(unsigned char* data, int width, int height, int nrComponents)
 {
     if (!data) return;
 
@@ -329,16 +334,13 @@ const std::shared_ptr<engine::Texture> engine::TextureManager::getTextureFromCac
 //    return textureID;
 //}
 
-engine::CubemapPayload engine::TextureManager::loadCubemap(const std::vector<std::string>& paths)
+engine::CubemapTexturePayload engine::TextureManager::loadCubemap(const std::vector<std::string>& paths)
 {
-    CubemapPayload payload;
+    CubemapTexturePayload payload;
 
     for (const auto& path : paths)
     {
-        int width = 0;
-        int height = 0;
-        int channels = 0;
-
+        int width = 0, height = 0, channels = 0;
         unsigned char* image = SOIL_load_image(path.c_str(), &width, &height, &channels, SOIL_LOAD_AUTO);
 
         if (!image)
@@ -405,7 +407,7 @@ engine::TexturePayload engine::TextureManager::loadTextureFromFile(const std::st
     unsigned char* data = SOIL_load_image(path.c_str(), &width, &height, &nrComponents, SOIL_LOAD_AUTO);
 
     if (hasFlag(flags, TextureFlag_InvertY))
-        flipImageVertically2(data, width, height, nrComponents);
+        flipImageVertically(data, width, height, nrComponents);
 
     // SOIL_free_image_data muts be called by caller after the texture is uploaded to GPU, otherwise the texture data will be lost and the texture will be black
     return TexturePayload{ TextureSourceType::RawPixels, slot, flags, data, nullptr, width, height, nrComponents };
@@ -421,7 +423,7 @@ engine::TextureData engine::TextureManager::loadTextureFromMemory(const unsigned
     unsigned char* image = SOIL_load_image_from_memory(data, static_cast<int>(size), &width, &height, &channels, SOIL_LOAD_AUTO);
 
     if (hasFlag(flags, TextureFlag_InvertY))
-        flipImageVertically2(image, width, height, channels);
+        flipImageVertically(image, width, height, channels);
 
     if (!image)
     {

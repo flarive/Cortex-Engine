@@ -369,6 +369,7 @@
     <ClInclude Include="core\include\shaders\opengl_shader.h" />
     <ClInclude Include="core\include\shaders\shader_ubo.h" />
     <ClInclude Include="core\include\shaders\vulkan_shader.h" />
+    <ClInclude Include="core\include\textures\cubemap_texture_payload.h" />
     <ClInclude Include="editor\include\widgets\mesh_widget.h" />
     <ClInclude Include="editor\include\widgets\skeleton_widget.h" />
     <ClInclude Include="editor\include\windows\about_window.h" />

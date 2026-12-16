@@ -3,6 +3,8 @@
 #include "../misc/noncopyable.h"
 #include "../common_defines.h"
 
+#include <ktx.h>
+
 #include "../backends/texture_gpu_resource.h"
 
 namespace engine
@@ -36,7 +38,11 @@ namespace engine
 
         TextureFlags flags{ TextureFlag_None };
 
+        // raw pixels (jpg, png, tga...)
         std::vector<unsigned char> pixels;
+
+        // ktx2 texture
+        ktxTexture* ktxTexture{};
     };
 
 

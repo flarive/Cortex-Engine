@@ -57,8 +57,8 @@ void engine::OpenGLBlinnPhongRenderer::setup(int width, int height, const std::s
 void engine::OpenGLBlinnPhongRenderer::setSkybox(const std::vector<std::string>& faces)
 {
     m_skybox = std::make_shared<Skybox>();
-    const CubemapPayload payload = m_skybox->setup(faces);
-    m_skybox->setGPUResource(uploadSkybox(payload));
+    m_skybox->setup(faces);
+    m_skybox->setGPUResource(uploadSkybox(m_skybox->getCPUResource()));
 }
 
 void engine::OpenGLBlinnPhongRenderer::loop(int width, int height, std::shared_ptr<Camera>& camera, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::function<void()> updateUI, const std::string& hash)
@@ -278,8 +278,57 @@ void engine::OpenGLBlinnPhongRenderer::renderDebug(const engine::FrameData& fram
 
 void engine::OpenGLBlinnPhongRenderer::renderSkybox(const engine::FrameData& frameData, const engine::SceneSettings& settings)
 {
-    //if (m_skybox)
-    //    m_skybox->draw(frameData.projection, frameData.view);  // this handles view matrix stripping translation inside
+    if (!m_skybox)
+        return;
+
+    if (!skyboxShader || !skyboxShader->isValid())
+    {
+        logger.error("Skybox shader not valid.");
+        return;
+    }
+
+    std::shared_ptr<OpenGLSkyboxGPUResource> gpuResource = std::dynamic_pointer_cast<OpenGLSkyboxGPUResource>(m_skybox->getGPUResource());
+    if (!gpuResource)
+    {
+        logger.warn("Skybox GPU resource not ready.");
+        return;
+    }
+
+    if (gpuResource->cubemapTexture == 0)
+    {
+        logger.error("Skybox cubemap texture not initialized.");
+        return;
+    }
+
+    if (gpuResource->vao == 0 || gpuResource->vbo == 0)
+    {
+        logger.error("Skybox VAO/VBO not initialized.");
+        return;
+    }
+
+    // Draw skybox last
+    RenderState::setDepthFunc(GL_LEQUAL);
+    RenderState::disableDepthMask();
+
+    skyboxShader->use();
+    skyboxShader->setMat4("view", glm::mat4(glm::mat3(frameData.view))); // remove translation
+    skyboxShader->setMat4("projection", frameData.projection);
+    skyboxShader->setInt("texture_skybox", 0);
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, gpuResource->cubemapTexture);
+
+    glBindVertexArray(gpuResource->vao);
+
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+
+    glBindVertexArray(0);
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+
+    RenderState::enableDepthMask();
+    RenderState::setDepthFunc(GL_LESS);
 }
 
 void engine::OpenGLBlinnPhongRenderer::setupBlinnPhongPass(const engine::FrameData& frameData, const engine::SceneSettings& settings)

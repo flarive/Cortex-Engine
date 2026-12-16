@@ -3,8 +3,7 @@
 #include "../common_defines.h"
 
 #include "../textures/texture.h"
-
-#include "ktx.h"
+#include "../textures/cubemap_texture_payload.h"
 
 #include <future>
 #include <unordered_map>
@@ -16,8 +15,8 @@ namespace engine
 {
     enum class TextureSourceType {
         Unknown = 0,
-        RawPixels = 1,   // SOIL, PNG, JPG, DDS
-        KTXTexture = 2   // KTX1 / KTX2
+        RawPixels = 1,   // SOIL (PNG, JPG, TGA, DDS...)
+        KTXTexture = 2   // Khronos KTX1 / KTX2
     };
 
     struct TexturePayload final {
@@ -30,7 +29,7 @@ namespace engine
         // Raw pixels (SOIL)
         unsigned char* rawData;
 
-        // KTX texture object
+        // KTX2 texture object
         ktxTexture* ktxData;
 
         int width;
@@ -39,15 +38,6 @@ namespace engine
 
         bool isValid() const { return type != TextureSourceType::Unknown; }
     };
-
-
- 
-    struct TextureLoadResult final {
-        std::future<TexturePayload> future;
-        bool ready = false;
-        TexturePayload result;
-    };
-
     
     struct TextureUploadResult final {
         GLuint textureID;
@@ -66,19 +56,6 @@ namespace engine
         std::vector<std::function<void(const std::string&, std::shared_ptr<Texture>)>> callbacks;
     };
 
-    struct CubemapFaceData final
-    {
-        int width{};
-        int height{};
-        int channels{};
-
-        std::vector<unsigned char> pixels;
-    };
-
-    struct CubemapPayload final
-    {
-        std::vector<CubemapFaceData> faces;
-    };
 
 
     namespace TextureManagerInternal {
@@ -100,20 +77,16 @@ namespace engine
 	public:
         // Synchronous texture loading (shouldn't be used anymore, prefer loadTextureAsync)
         static std::shared_ptr<Texture> loadTexture(const std::string& path, const TextureSlot& type, TextureFlags flags = TextureFlag_None);
-        
-
-
-        
 
         // Asynchronous textures loading (recommended)
         static void requestLoadTextureAsync(TextureSlot slot, const std::string& path, TextureFlags flags = TextureFlag_None, std::function<void(const std::string&, std::shared_ptr<Texture>)> callback = nullptr);
-        static void processLoadTexturesAsync();
+        static void processLoadTexturesAsync(); // trigger all async request
         
         
         // shoud be moved to renderer
         //static GLuint createSolidColorTexture(unsigned char r, unsigned char g, unsigned char b, unsigned char a);
         //static GLuint loadCubemap(const std::vector<std::string>& faces);
-        static CubemapPayload loadCubemap(const std::vector<std::string>& paths);
+        static CubemapTexturePayload loadCubemap(const std::vector<std::string>& paths);
         static GLuint loadHDRImage(const std::string& path, bool alpha = false, TextureFlags flags = TextureFlag_RepeatTexture);
 
 
@@ -132,7 +105,7 @@ namespace engine
         
 
     private:
-        static void flipImageVertically2(unsigned char* data, int width, int height, int nrComponents);
+        static void flipImageVertically(unsigned char* data, int width, int height, int nrComponents);
 
         static const TextureFormat getTextureFormat(int channels);
 

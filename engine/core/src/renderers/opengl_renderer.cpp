@@ -282,9 +282,6 @@ void engine::OpenGLRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& sha
         return;
     }
 
-
-    //logger.info("Mesh material textures count : {}", mesh.getMaterial()->getTextures().size());
-
     shader->use();
     OpenGLDebug::checkGLError("shader.use.mesh");
 
@@ -389,12 +386,6 @@ void engine::OpenGLRenderer::renderPrimitive(Primitive& primitive, std::unique_p
         logger.error("Primitive GPU resource missing. Skipping draw");
         return;
     }
-
-
-    //logger.info("Primitive material textures count : {} - {}", Primitive::primitiveTypeToString(primitive.getTypeID()), primitive.getMaterial()->getTextures().size());
-    
-
-
 
     shader->use();
     OpenGLDebug::checkGLError("shader.use.primitive");
@@ -1088,7 +1079,7 @@ void engine::OpenGLRenderer::uploadPrimitiveTextures(Primitive& primitive)
     }
 }
 
-std::shared_ptr<engine::SkyboxGPUResource> engine::OpenGLRenderer::uploadSkybox(const engine::CubemapPayload& payload)
+std::shared_ptr<engine::SkyboxGPUResource> engine::OpenGLRenderer::uploadSkybox(const engine::CubemapTexturePayload& payload)
 {
     if (payload.faces.size() != 6)
     {
@@ -1163,28 +1154,207 @@ std::shared_ptr<engine::SkyboxGPUResource> engine::OpenGLRenderer::uploadSkybox(
     return resource;
 }
 
+//std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTexture(const engine::TextureData& textureData)
+//{
+//    if (textureData.pixels.empty() && textureData.ktxTexture == nullptr)
+//    {
+//        logger.error("OpenGLRenderer uploadTexture failed (no texture data).");
+//        return nullptr;
+//    }
+//
+//    GLuint textureID{};
+//
+//    const bool srgb = hasFlag(textureData.flags, TextureFlag_sRGB);
+//    const bool generateMipmaps = hasFlag(textureData.flags, TextureFlag_GenerateMipmaps);
+//    const bool shouldRepeat = hasFlag(textureData.flags, TextureFlag_RepeatTexture);
+//
+//    
+//
+//    if (textureData.ktxTexture)
+//    {
+//        GLenum target{};
+//        GLenum glerror{};
+//
+//        KTX_error_code result = ktxTexture_GLUpload(textureData.ktxTexture, &textureID, &target, &glerror);
+//
+//        if (result != KTX_SUCCESS)
+//        {
+//            logger.error("Failed to upload KTX texture: {}", ktxErrorString(result));
+//            return nullptr;
+//        }
+//
+//        glBindTexture(target, textureID);
+//    }
+//    else
+//    {
+//        glGenTextures(1, &textureID);
+//        glBindTexture(GL_TEXTURE_2D, textureID);
+//    }
+//
+//
+//    if (textureID == 0)
+//    {
+//        logger.error("OpenGLRenderer uploadTexture failed (glGenTextures).");
+//        return nullptr;
+//    }
+//
+//
+//
+//    GLenum externalFormat{};
+//    GLenum internalFormat{};
+//
+//    switch (textureData.format)
+//    {
+//    case TextureFormat::R8:
+//        externalFormat = GL_RED;
+//        internalFormat = GL_R8;
+//        break;
+//
+//    case TextureFormat::RGB8:
+//        externalFormat = GL_RGB;
+//        internalFormat = srgb ? GL_SRGB8 : GL_RGB8;
+//        break;
+//
+//    case TextureFormat::RGBA8:
+//        externalFormat = GL_RGBA;
+//        internalFormat = srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8;
+//        break;
+//
+//    default:
+//        logger.error("OpenGLRenderer uploadTexture failed (Unsupported texture format).");
+//        glDeleteTextures(1, &textureID);
+//        return nullptr;
+//    }
+//
+//
+//    // texture repeat
+//    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+//    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+//
+//    // texture filtering
+//    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+//    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, generateMipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
+//
+//    glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, textureData.width, textureData.height, 0, externalFormat, GL_UNSIGNED_BYTE, textureData.pixels.data());
+//
+//    // texture mipmaps
+//    if (generateMipmaps)
+//    {
+//        glGenerateMipmap(GL_TEXTURE_2D);
+//
+//        const int fullLevelCount = 1 + static_cast<int>(std::floor(std::log2(static_cast<float>(std::max(textureData.width, textureData.height)))));
+//        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, fullLevelCount - 1);
+//    }
+//    else
+//    {
+//        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+//    }
+//
+//    // Compute thumbnail mip level (target thumbnail size = 64x64)
+//    int level = 0;
+//    int w = textureData.width;
+//
+//    while (w > TARGET_THUMB_SIZE)
+//    {
+//        w >>= 1;   // divide by 2
+//        level++;
+//    }
+//
+//    ubyte thumbnailLevel = level;
+//
+//
+//#ifdef _DEBUG
+//    if (glGetError() != GL_NO_ERROR)
+//    {
+//        logger.warn("OpenGLRenderer uploadTexture failed (OpenGL error after texture upload ({}x{}).", textureData.width, textureData.height);
+//    }
+//#endif
+//
+//    glBindTexture(GL_TEXTURE_2D, 0);
+//
+//    auto resource = std::make_shared<OpenGLTextureGPUResource>();
+//    resource->textureID = textureID;
+//    resource->thumbnailLevel = thumbnailLevel;
+//
+//    return resource;
+//}
+
 std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTexture(const engine::TextureData& textureData)
 {
-    if (textureData.pixels.empty())
+    if (textureData.pixels.empty() && textureData.ktxTexture == nullptr)
     {
-        logger.error("OpenGLRenderer uploadTexture failed (no pixels data).");
+        logger.error("OpenGLRenderer uploadTexture failed (no texture data).");
         return nullptr;
     }
-
-    GLuint textureID{};
-    glGenTextures(1, &textureID);
-
-    if (textureID == 0)
-    {
-        logger.error("OpenGLRenderer uploadTexture failed (glGenTextures).");
-        return nullptr;
-    }
-
-    glBindTexture(GL_TEXTURE_2D, textureID);
 
     const bool srgb = hasFlag(textureData.flags, TextureFlag_sRGB);
     const bool generateMipmaps = hasFlag(textureData.flags, TextureFlag_GenerateMipmaps);
     const bool shouldRepeat = hasFlag(textureData.flags, TextureFlag_RepeatTexture);
+
+    GLuint textureID{};
+
+    //
+    // KTX / KTX2 upload path
+    //
+    if (textureData.ktxTexture)
+    {
+        GLenum target{};
+        GLenum glerror{};
+
+        KTX_error_code result = ktxTexture_GLUpload(textureData.ktxTexture, &textureID, &target, &glerror);
+        if (result != KTX_SUCCESS)
+        {
+            logger.error("Failed to upload KTX texture: {}", ktxErrorString(result));
+            return nullptr;
+        }
+
+        glBindTexture(target, textureID);
+
+        // texture wrapping and repeating
+        glTexParameteri(target, GL_TEXTURE_WRAP_S, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+        glTexParameteri(target, GL_TEXTURE_WRAP_T, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+
+        // texture filtering
+        glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(target, GL_TEXTURE_MIN_FILTER, generateMipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
+
+#ifdef _DEBUG
+        GLenum error = glGetError();
+        if (error != GL_NO_ERROR) {
+            logger.warn("OpenGL error after KTX upload ({}x{}) : {}", textureData.width, textureData.height, error);
+        }
+#endif
+
+        glBindTexture(target, 0);
+
+        int level = 0;
+        int w = textureData.width;
+
+        while (w > TARGET_THUMB_SIZE)
+        {
+            w >>= 1;
+            ++level;
+        }
+
+        auto resource = std::make_shared<OpenGLTextureGPUResource>();
+        resource->textureID = textureID;
+        resource->thumbnailLevel = static_cast<ubyte>(level);
+
+        return resource;
+    }
+
+    //
+    // Standard image upload path (png/jpg/tga/etc.)
+    //
+    glGenTextures(1, &textureID);
+
+    if (textureID == 0)
+    {
+        logger.error("OpenGLRenderer upload RAW texture failed (glGenTextures).");
+        return nullptr;
+    }
+
+    glBindTexture(GL_TEXTURE_2D, textureID);
 
     GLenum externalFormat{};
     GLenum internalFormat{};
@@ -1207,14 +1377,16 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
         break;
 
     default:
-        logger.error("OpenGLRenderer uploadTexture failed (Unsupported texture format).");
+        logger.error("OpenGLRenderer upload RAW texture failed (Unsupported texture format).");
         glDeleteTextures(1, &textureID);
         return nullptr;
     }
 
+    // texture wrapping and repeating
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 
+    // texture filtering
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, generateMipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
 
@@ -1223,7 +1395,6 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
     if (generateMipmaps)
     {
         glGenerateMipmap(GL_TEXTURE_2D);
-
         const int fullLevelCount = 1 + static_cast<int>(std::floor(std::log2(static_cast<float>(std::max(textureData.width, textureData.height)))));
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, fullLevelCount - 1);
     }
@@ -1232,23 +1403,19 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
     }
 
-    // Compute thumbnail mip level (target thumbnail size = 64x64)
     int level = 0;
     int w = textureData.width;
 
     while (w > TARGET_THUMB_SIZE)
     {
-        w >>= 1;   // divide by 2
-        level++;
+        w >>= 1;
+        ++level;
     }
 
-    ubyte thumbnailLevel = level;
-
-
 #ifdef _DEBUG
-    if (glGetError() != GL_NO_ERROR)
-    {
-        logger.warn("OpenGLRenderer uploadTexture failed (OpenGL error after texture upload ({}x{}).", textureData.width, textureData.height);
+    GLenum error = glGetError();
+    if (error != GL_NO_ERROR) {
+        logger.warn("OpenGLRenderer upload RAW texture failed (OpenGL error after texture upload {}x{}).", textureData.width, textureData.height);
     }
 #endif
 
@@ -1256,7 +1423,7 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
 
     auto resource = std::make_shared<OpenGLTextureGPUResource>();
     resource->textureID = textureID;
-    resource->thumbnailLevel = thumbnailLevel;
+    resource->thumbnailLevel = static_cast<ubyte>(level);
 
     return resource;
 }

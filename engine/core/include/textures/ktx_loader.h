@@ -5,7 +5,7 @@
 #include "../managers/texture_manager.h"
 
 //#define KTX_STATIC
-#include "ktx.h"
+#include <ktx.h>
 
 namespace engine
 {

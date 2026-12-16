@@ -66,7 +66,7 @@ void engine::VulkanRenderer::uploadTerrain(Terrain& primitive)
 
 }
 
-std::shared_ptr<engine::SkyboxGPUResource> engine::VulkanRenderer::uploadSkybox(const engine::CubemapPayload& payload)
+std::shared_ptr<engine::SkyboxGPUResource> engine::VulkanRenderer::uploadSkybox(const engine::CubemapTexturePayload& payload)
 {
     return nullptr;
 }

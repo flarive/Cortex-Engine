@@ -34,7 +34,7 @@ namespace engine
 
 
 		void uploadEditorTexture(Texture& texture) override;
-		std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapPayload& payload) override;
+		std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapTexturePayload& payload) override;
 
 	protected:
 		void loadShaders() override;

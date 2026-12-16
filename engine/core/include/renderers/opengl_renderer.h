@@ -10,6 +10,8 @@
 
 #include "../backends/opengl/opengl_skybox_gpu_resource.h"
 
+#include "../textures/cubemap_texture_payload.h"
+
 namespace engine
 {
 	class OpenGLRenderer : public Renderer
@@ -41,7 +43,7 @@ namespace engine
 		
 
 		void uploadEditorTexture(Texture& texture) override;
-		std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapPayload& payload) override;
+		std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapTexturePayload& payload) override;
 
 		
 

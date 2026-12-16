@@ -7,22 +7,21 @@
 
 #include "../backends/opengl/opengl_skybox_gpu_resource.h"
 
+#include "../textures/cubemap_texture_payload.h"
+
 #include <vector>
 
 namespace engine
 {
-    struct CubemapPayload;
-    
     class Skybox final : private NonCopyable
     {
     public:
         Skybox() = default;
         ~Skybox() = default;
 
-        CubemapPayload setup(const std::vector<std::string>& faces);
-
-        // draws the model, and thus all its meshes
-        //void draw(const glm::mat4& projection, const glm::mat4& view);
+        void setup(const std::vector<std::string>& faces);
+        
+        const CubemapTexturePayload& getCPUResource() const { return m_cpuResource; }
 
 
         void setGPUResource(const std::shared_ptr<SkyboxGPUResource>& resource) { m_gpuResource = resource; }
@@ -34,12 +33,7 @@ namespace engine
 
 
     private:
+        CubemapTexturePayload m_cpuResource;
         std::shared_ptr<SkyboxGPUResource> m_gpuResource{};
-
-        //unsigned int m_cubemapTexture{}; // TO REMOVE !!!!!!
-        //unsigned int m_skyboxVAO{}, m_skyboxVBO{}; // TO REMOVE !!!!!!
-        //bool m_isSetup{};
-        
-        //std::unique_ptr<Shader> m_skyboxShader{};
     };
 }

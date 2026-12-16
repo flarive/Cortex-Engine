@@ -97,8 +97,6 @@ namespace engine
 		virtual void renderModel(Model& model, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, SharedModel* sharedModel) = 0;
 		virtual void renderPrimitive(Primitive& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) = 0;
 
-		
-
 		// 2 special cases to get rid of
 		virtual void uploadParticleSystem(ParticleSystem& primitive) = 0;
 		virtual void uploadTerrain(Terrain& primitive) = 0;
@@ -113,7 +111,7 @@ namespace engine
 		virtual void uploadPrimitiveTextures(Primitive& primitive) = 0;
 
 		virtual void uploadEditorTexture(Texture& texture) = 0;
-		virtual std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapPayload& payload) = 0;
+		virtual std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapTexturePayload& payload) = 0;
 
 
 		

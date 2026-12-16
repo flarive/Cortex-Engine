@@ -1208,5 +1208,8 @@
     <ClInclude Include="core\include\backends\opengl\opengl_skybox_gpu_resource.h">
       <Filter>headers\core\backends\opengl</Filter>
     </ClInclude>
+    <ClInclude Include="core\include\textures\cubemap_texture_payload.h">
+      <Filter>headers\core\textures</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

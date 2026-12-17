@@ -38,8 +38,8 @@ void MyScene14::init()
     // light
     auto trsLight1 = Transform{ {0.5f, 1.5f, 3.0f} };
     auto light1 = make_shared<SpotLight>();
-    light1->setIntensity(3.0f);
-    light1->setCutoff(32.0f);
+    light1->setIntensity(33.0f);
+    light1->setCutoff(2.0f);
     light1->setOuterCutoff(48.0f);
     light1->setTarget(vec3(-1.0f, -2.0f, 1.0f));
     light1->setAmbientColor(Color(1.0f));

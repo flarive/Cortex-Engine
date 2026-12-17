@@ -4,7 +4,7 @@
 #include "../common_defines.h"
 #include "../misc/colors.h"
 
-#include "../backends/opengl/render_state.h"
+#include "../backends/opengl/opengl_helper.h"
 
 #include "../shaders/shader.h"
 #include "../shaders/opengl_shader.h"

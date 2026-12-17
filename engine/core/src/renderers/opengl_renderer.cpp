@@ -129,7 +129,7 @@ bool engine::OpenGLRenderer::bindShaderTextures(std::unique_ptr<Shader>& shader,
             return false;
         }
 
-        auto resource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(gpuResource);
+        auto resource = std::static_pointer_cast<OpenGLTextureGPUResource>(gpuResource);
         if (!resource)
         {
             logger.error("Texture '{}' GPU resource is not OpenGLTextureGPUResource", tex->getPath());
@@ -189,7 +189,7 @@ void engine::OpenGLRenderer::unbindShaderTextures(const std::vector<std::shared_
     unsigned int unit = baseUnit;
     for (const auto& tex : textures)
     {
-        std::shared_ptr<OpenGLTextureGPUResource> resource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(tex->getGPUResource());
+        std::shared_ptr<OpenGLTextureGPUResource> resource = std::static_pointer_cast<OpenGLTextureGPUResource>(tex->getGPUResource());
         if (!resource)
             return;
 
@@ -276,7 +276,13 @@ void engine::OpenGLRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& sha
         return;
     }
 
-    auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(mesh.getGPUResource());
+    // Lazy GPU upload
+    if (!mesh.getGPUResource())
+    {
+        uploadMesh(mesh);
+    }
+
+    auto resource = std::static_pointer_cast<OpenGLMeshGPUResource>(mesh.getGPUResource());
     if (!resource) {
         logger.error("Mesh GPU resource missing. Skipping draw");
         return;
@@ -324,13 +330,13 @@ void engine::OpenGLRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& sha
         OpenGLDebug::checkGLError("glBindVertexArray.mesh");
 
 
-        bool wasFaceCullingEnabled = RenderState::isFaceCullingEnabled();
+        bool wasFaceCullingEnabled = OpenGLHelper::isFaceCullingEnabled();
 
         // disable face culling for transparent primitives (to see back faces)
         if (type == ShaderType::PBR)
         {
             if (material->isTransparent() || material->hasTransmission())
-                RenderState::disableFaceCulling();
+                OpenGLHelper::disableFaceCulling();
         }
 
         glDrawElements(GL_TRIANGLES, mesh.getIndexCount(), GL_UNSIGNED_INT, 0);
@@ -338,9 +344,9 @@ void engine::OpenGLRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& sha
 
         // re enable face culling for transparent primitives if face culling was enabled
         if (wasFaceCullingEnabled)
-            RenderState::enableFaceCulling();
+            OpenGLHelper::enableFaceCulling();
         else
-            RenderState::disableFaceCulling();
+            OpenGLHelper::disableFaceCulling();
 
         glBindVertexArray(0);
         OpenGLDebug::checkGLError("glBindVertexArray.mesh");
@@ -359,7 +365,7 @@ void engine::OpenGLRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& sha
         }
 
         // restore opacity defaults
-        RenderState::setOpaque();
+        OpenGLHelper::setOpaque();
     }
 }
 
@@ -381,7 +387,13 @@ void engine::OpenGLRenderer::renderPrimitive(Primitive& primitive, std::unique_p
         return;
     }
 
-    auto resource = std::dynamic_pointer_cast<OpenGLMeshGPUResource>(primitive.getGPUResource());
+    // Lazy GPU upload
+    if (!primitive.getGPUResource())
+    {
+        uploadPrimitive(primitive);
+    }
+
+    auto resource = std::static_pointer_cast<OpenGLMeshGPUResource>(primitive.getGPUResource());
     if (!resource) {
         logger.error("Primitive GPU resource missing. Skipping draw");
         return;
@@ -435,11 +447,11 @@ void engine::OpenGLRenderer::renderPrimitive(Primitive& primitive, std::unique_p
     glBindVertexArray(resource->vao);
     OpenGLDebug::checkGLError("glBindVertexArray.primitive");
 
-    bool wasFaceCullingEnabled = RenderState::isFaceCullingEnabled();
+    bool wasFaceCullingEnabled = OpenGLHelper::isFaceCullingEnabled();
 
     // disable face culling for transparent primitives (to see back faces)
     if (material->isTransparent() || material->hasTransmission())
-        RenderState::disableFaceCulling();
+        OpenGLHelper::disableFaceCulling();
 
     if (primitive.getTypeID() == PrimitiveType::triangle)
     {
@@ -462,9 +474,9 @@ void engine::OpenGLRenderer::renderPrimitive(Primitive& primitive, std::unique_p
 
     // re enable face culling for transparent primitives if face culling was enabled
     if (wasFaceCullingEnabled)
-        RenderState::enableFaceCulling();
+        OpenGLHelper::enableFaceCulling();
     else
-        RenderState::disableFaceCulling();
+        OpenGLHelper::disableFaceCulling();
 
     glBindVertexArray(0);
     OpenGLDebug::checkGLError("glBindVertexArray.primitive");
@@ -476,7 +488,7 @@ void engine::OpenGLRenderer::renderPrimitive(Primitive& primitive, std::unique_p
     }
 
     // restore opacity defaults
-    RenderState::setOpaque();
+    OpenGLHelper::setOpaque();
 }
 
 void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, const glm::mat4& projection, const glm::mat4& view)
@@ -501,7 +513,13 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
         return;
     }
 
-    auto resource = std::dynamic_pointer_cast<OpenGLParticleGPUResource>(primitive.getGPUResource());
+    // Lazy GPU upload
+    if (!primitive.getGPUResource())
+    {
+        uploadParticleSystem(primitive);
+    }
+
+    auto resource = std::static_pointer_cast<OpenGLParticleGPUResource>(primitive.getGPUResource());
     if (!resource) {
         logger.error("ParticleSystem GPU resource missing.Skipping draw");
         return;
@@ -563,9 +581,9 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
         shaderSourceInstance->setMat4("projection", projection);
     }
 
-    RenderState::disableDepthMask();
-    RenderState::enableBlending();
-    RenderState::setBlendFunc(GL_SRC_ALPHA, GL_ONE);
+    OpenGLHelper::disableDepthMask();
+    OpenGLHelper::enableBlending();
+    OpenGLHelper::setBlendFunc(GL_SRC_ALPHA, GL_ONE);
 
 
     if (particleSystemType == ParticleSystemType::basic)
@@ -595,7 +613,7 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
     else if (particleSystemType == ParticleSystemType::instanced)
     {
         // Send to GPU
-        auto gpu = std::dynamic_pointer_cast<OpenGLParticleGPUResource>(primitive.getGPUResource());
+        auto gpu = std::static_pointer_cast<OpenGLParticleGPUResource>(primitive.getGPUResource());
         glBindVertexArray(gpu->vao);
         OpenGLDebug::checkGLError("glBindVertexArray");
 
@@ -611,7 +629,7 @@ void engine::OpenGLRenderer::renderParticleSystem(ParticleSystem& primitive, std
     unbindShaderTextures(material->getTextures()); // Unbind textures to prevent OpenGL state retention
     OpenGLDebug::checkGLError("Unbind");
 
-    RenderState::setDepthWrite(true);
+    OpenGLHelper::setDepthWrite(true);
 }
 
 void engine::OpenGLRenderer::renderTerrain(Terrain& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform)
@@ -632,7 +650,17 @@ void engine::OpenGLRenderer::renderTerrain(Terrain& primitive, std::unique_ptr<S
         return;
     }
 
-    auto resource = std::dynamic_pointer_cast<OpenGLTerrainGPUResource>(primitive.getGPUResource());
+    // CPU geometry not ready
+    if (primitive.getRenderData().vertices.empty())
+        return;
+
+    // Lazy GPU upload
+    if (!primitive.getGPUResource())
+    {
+        uploadTerrain(primitive);
+    }
+
+    auto resource = std::static_pointer_cast<OpenGLTerrainGPUResource>(primitive.getGPUResource());
     if (!resource) {
         logger.error("Terrain GPU resource missing. Skipping draw");
         return;
@@ -659,7 +687,7 @@ void engine::OpenGLRenderer::renderTerrain(Terrain& primitive, std::unique_ptr<S
     {
         std::shared_ptr<Texture> heightTexture = material->getHeightTexture();
 
-        std::shared_ptr<OpenGLTextureGPUResource> heightTextureResource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(heightTexture->getGPUResource());
+        auto heightTextureResource = std::static_pointer_cast<OpenGLTextureGPUResource>(heightTexture->getGPUResource());
         if (!heightTextureResource)
             return;
 
@@ -696,16 +724,20 @@ void engine::OpenGLRenderer::renderTerrain(Terrain& primitive, std::unique_ptr<S
         }
     }
 
-
-    // render the terrain
+    // Render terrain
     glBindVertexArray(resource->vao);
     OpenGLDebug::checkGLError("glBindVertexArray.terrain");
 
+    // Configure tessellation patches
+    glPatchParameteri(GL_PATCH_VERTICES, TERRAIN_TESSELLATION_PATCH_COUNT);
+    OpenGLDebug::checkGLError("glPatchParameteri.terrain");
+
+    // Draw terrain
     glDrawArrays(GL_PATCHES, 0, static_cast<GLsizei>(primitive.getVerticeCount()));
     OpenGLDebug::checkGLError("glDrawArrays.terrain");
 
     glBindVertexArray(0);
-    OpenGLDebug::checkGLError("glBindVertexArray.terrain");
+
 
     if (type == ShaderType::BlinnPhongTessellation || type == ShaderType::PBRTessellation)
     {
@@ -876,7 +908,7 @@ void engine::OpenGLRenderer::uploadParticleSystem(ParticleSystem& particleSystem
 
 void engine::OpenGLRenderer::updateParticleSystemBuffers(ParticleSystem& particleSystem, const ParticleRenderData& renderData)
 {
-    auto gpu = std::dynamic_pointer_cast<OpenGLParticleGPUResource>(particleSystem.getGPUResource());
+    auto gpu = std::static_pointer_cast<OpenGLParticleGPUResource>(particleSystem.getGPUResource());
 
     if (!gpu)
     {
@@ -926,28 +958,24 @@ void engine::OpenGLRenderer::updateParticleSystemBuffers(ParticleSystem& particl
 
 void engine::OpenGLRenderer::uploadTerrain(Terrain& terrain)
 {
-    // Already uploaded?
-    if (terrain.getGPUResource() != nullptr)
-    {
+    // Already uploaded
+    if (terrain.getGPUResource())
         return;
-    }
+
+    const TerrainRenderData& renderData = terrain.getRenderData();
+
+    // CPU geometry not ready yet
+    if (renderData.vertices.empty())
+        return;
 
     auto resource = std::make_shared<OpenGLTerrainGPUResource>();
 
     glGenVertexArrays(1, &resource->vao);
     glGenBuffers(1, &resource->vbo);
-
     glBindVertexArray(resource->vao);
-
-    const TerrainRenderData& renderData = terrain.getRenderData();
-
     glBindBuffer(GL_ARRAY_BUFFER, resource->vbo);
     glBufferData(GL_ARRAY_BUFFER, renderData.vertices.size() * sizeof(Vertex), renderData.vertices.data(), GL_STATIC_DRAW);
-
     setupVertexLayout(true, false);
-
-    glPatchParameteri(GL_PATCH_VERTICES, TERRAIN_TESSELLATION_PATCH_COUNT);
-
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 
@@ -1154,131 +1182,6 @@ std::shared_ptr<engine::SkyboxGPUResource> engine::OpenGLRenderer::uploadSkybox(
     return resource;
 }
 
-//std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTexture(const engine::TextureData& textureData)
-//{
-//    if (textureData.pixels.empty() && textureData.ktxTexture == nullptr)
-//    {
-//        logger.error("OpenGLRenderer uploadTexture failed (no texture data).");
-//        return nullptr;
-//    }
-//
-//    GLuint textureID{};
-//
-//    const bool srgb = hasFlag(textureData.flags, TextureFlag_sRGB);
-//    const bool generateMipmaps = hasFlag(textureData.flags, TextureFlag_GenerateMipmaps);
-//    const bool shouldRepeat = hasFlag(textureData.flags, TextureFlag_RepeatTexture);
-//
-//    
-//
-//    if (textureData.ktxTexture)
-//    {
-//        GLenum target{};
-//        GLenum glerror{};
-//
-//        KTX_error_code result = ktxTexture_GLUpload(textureData.ktxTexture, &textureID, &target, &glerror);
-//
-//        if (result != KTX_SUCCESS)
-//        {
-//            logger.error("Failed to upload KTX texture: {}", ktxErrorString(result));
-//            return nullptr;
-//        }
-//
-//        glBindTexture(target, textureID);
-//    }
-//    else
-//    {
-//        glGenTextures(1, &textureID);
-//        glBindTexture(GL_TEXTURE_2D, textureID);
-//    }
-//
-//
-//    if (textureID == 0)
-//    {
-//        logger.error("OpenGLRenderer uploadTexture failed (glGenTextures).");
-//        return nullptr;
-//    }
-//
-//
-//
-//    GLenum externalFormat{};
-//    GLenum internalFormat{};
-//
-//    switch (textureData.format)
-//    {
-//    case TextureFormat::R8:
-//        externalFormat = GL_RED;
-//        internalFormat = GL_R8;
-//        break;
-//
-//    case TextureFormat::RGB8:
-//        externalFormat = GL_RGB;
-//        internalFormat = srgb ? GL_SRGB8 : GL_RGB8;
-//        break;
-//
-//    case TextureFormat::RGBA8:
-//        externalFormat = GL_RGBA;
-//        internalFormat = srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8;
-//        break;
-//
-//    default:
-//        logger.error("OpenGLRenderer uploadTexture failed (Unsupported texture format).");
-//        glDeleteTextures(1, &textureID);
-//        return nullptr;
-//    }
-//
-//
-//    // texture repeat
-//    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
-//    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
-//
-//    // texture filtering
-//    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-//    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, generateMipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
-//
-//    glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, textureData.width, textureData.height, 0, externalFormat, GL_UNSIGNED_BYTE, textureData.pixels.data());
-//
-//    // texture mipmaps
-//    if (generateMipmaps)
-//    {
-//        glGenerateMipmap(GL_TEXTURE_2D);
-//
-//        const int fullLevelCount = 1 + static_cast<int>(std::floor(std::log2(static_cast<float>(std::max(textureData.width, textureData.height)))));
-//        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, fullLevelCount - 1);
-//    }
-//    else
-//    {
-//        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
-//    }
-//
-//    // Compute thumbnail mip level (target thumbnail size = 64x64)
-//    int level = 0;
-//    int w = textureData.width;
-//
-//    while (w > TARGET_THUMB_SIZE)
-//    {
-//        w >>= 1;   // divide by 2
-//        level++;
-//    }
-//
-//    ubyte thumbnailLevel = level;
-//
-//
-//#ifdef _DEBUG
-//    if (glGetError() != GL_NO_ERROR)
-//    {
-//        logger.warn("OpenGLRenderer uploadTexture failed (OpenGL error after texture upload ({}x{}).", textureData.width, textureData.height);
-//    }
-//#endif
-//
-//    glBindTexture(GL_TEXTURE_2D, 0);
-//
-//    auto resource = std::make_shared<OpenGLTextureGPUResource>();
-//    resource->textureID = textureID;
-//    resource->thumbnailLevel = thumbnailLevel;
-//
-//    return resource;
-//}
-
 std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTexture(const engine::TextureData& textureData)
 {
     if (textureData.pixels.empty() && textureData.ktxTexture == nullptr)
@@ -1418,6 +1321,68 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
         logger.warn("OpenGLRenderer upload RAW texture failed (OpenGL error after texture upload {}x{}).", textureData.width, textureData.height);
     }
 #endif
+
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    auto resource = std::make_shared<OpenGLTextureGPUResource>();
+    resource->textureID = textureID;
+    resource->thumbnailLevel = static_cast<ubyte>(level);
+
+    return resource;
+}
+
+
+std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadHDRTexture(const engine::HDRTextureData& textureData)
+{
+    GLuint textureID{};
+
+    glGenTextures(1, &textureID);
+    glBindTexture(GL_TEXTURE_2D, textureID);
+
+    if (textureData.channels != 3 && textureData.channels != 4)
+    {
+        logger.error("Unsupported HDR texture channel count: {}", textureData.channels);
+        return nullptr;
+    }
+
+    const GLenum internalFormat = (textureData.channels == 4) ? GL_RGBA32F : GL_RGB32F;
+    const GLenum externalFormat = (textureData.channels == 4) ? GL_RGBA : GL_RGB;
+
+
+    const bool generateMipmaps = hasFlag(textureData.flags, TextureFlag_GenerateMipmaps);
+    const bool shouldRepeat = hasFlag(textureData.flags, TextureFlag_RepeatTexture);
+
+
+    // texture wrapping and repeating
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+
+    // texture filtering
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, generateMipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
+
+    // texture upload to GPU
+    glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, textureData.width, textureData.height, 0, externalFormat, GL_FLOAT, textureData.pixels.data());
+
+    if (generateMipmaps)
+    {
+        glGenerateMipmap(GL_TEXTURE_2D);
+        const int fullLevelCount = 1 + static_cast<int>(std::floor(std::log2(static_cast<float>(std::max(textureData.width, textureData.height)))));
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, fullLevelCount - 1);
+    }
+    else
+    {
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+    }
+
+    int level = 0;
+    int w = textureData.width;
+
+    while (w > TARGET_THUMB_SIZE)
+    {
+        w >>= 1;
+        ++level;
+    }
 
     glBindTexture(GL_TEXTURE_2D, 0);
 

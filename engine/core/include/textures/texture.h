@@ -19,7 +19,7 @@ namespace engine
         TextureFlag_sRGB = 1 << 4
     };
 
-    // Agnostic texture format
+    // Backend agnostic texture format
     enum class TextureFormat
     {
         Unknown = 0,
@@ -28,7 +28,7 @@ namespace engine
         RGBA8
     };
 
-
+    // Single Dynamic Range texture data
     struct TextureData final
     {
         int width{};
@@ -43,6 +43,18 @@ namespace engine
 
         // ktx2 texture
         ktxTexture* ktxTexture{};
+    };
+
+    // High Dynamic Range texte data
+    struct HDRTextureData final
+    {
+        int width{};
+        int height{};
+        int channels{};
+
+        TextureFlags flags{ TextureFlag_None };
+
+        std::vector<float> pixels;
     };
 
 
@@ -121,10 +133,10 @@ namespace engine
         std::string m_path{};
         Color m_color{};
 
-        // CPU resource
+        // CPU geometry (API-independent geometry)
         TextureData m_textureData;
 
-        // GPU resource (abstract)
+        // GPU resource (abstracted here)
         std::shared_ptr<TextureGPUResource> m_gpuResource{};
     };
 }

@@ -342,7 +342,7 @@ void engine::MaterialWidget::displayBlinnPhongTexture(const std::shared_ptr<Text
 
     const TextureData& data = texture->getTextureData();
 
-    auto resource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(texture->getGPUResource());
+    auto resource = std::static_pointer_cast<OpenGLTextureGPUResource>(texture->getGPUResource());
     if (!resource)
         return;
 
@@ -434,7 +434,7 @@ void engine::MaterialWidget::displayPBRTexture(const std::shared_ptr<Texture> te
 
     const TextureData& data = texture->getTextureData();
 
-    auto resource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(texture->getGPUResource());
+    auto resource = std::static_pointer_cast<OpenGLTextureGPUResource>(texture->getGPUResource());
     if (!resource)
         return;
 

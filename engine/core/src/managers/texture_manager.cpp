@@ -35,23 +35,23 @@ std::shared_ptr<engine::Texture> engine::TextureManager::loadTexture(const std::
     // should use load texture async instead !
     logger.warn("Loading sync texture {}", FileSystemManager::getShortenedPath(path));
 
-    int width{}, height{}, nrComponents{};
-    unsigned char* data = SOIL_load_image(path.c_str(), &width, &height, &nrComponents, SOIL_LOAD_AUTO);
+    int width{}, height{}, channels{};
+    unsigned char* data = SOIL_load_image(path.c_str(), &width, &height, &channels, SOIL_LOAD_AUTO);
 
     if (hasFlag(flags, TextureFlag_InvertY))
-        flipImageVertically(data, width, height, nrComponents);
+        flipImageVertically(data, width, height, channels);
 
 
     TextureData textureData{};
 
     if (data)
     {
-        TextureFormat format = getTextureFormat(nrComponents);
-        const size_t imageSize = static_cast<size_t>(width) * static_cast<size_t>(height) * static_cast<size_t>(nrComponents);
+        TextureFormat format = getTextureFormat(channels);
+        const size_t imageSize = static_cast<size_t>(width) * static_cast<size_t>(height) * static_cast<size_t>(channels);
         std::vector<unsigned char> pixels = std::vector<unsigned char>(data, data + imageSize);
         SOIL_free_image_data(data);
 
-        textureData = TextureData{ width, height, nrComponents, format, flags, pixels };
+        textureData = TextureData{ width, height, channels, format, flags, pixels };
     }
     else
     {
@@ -129,7 +129,7 @@ void engine::TextureManager::requestLoadTextureAsync(engine::TextureSlot slot, c
 
                     payload.width = payload.ktxData->baseWidth;
                     payload.height = payload.ktxData->baseHeight;
-                    payload.components = ktxLoader::getKTXComponents(payload.ktxData, isNormalMap(path), isHeightMap(path));
+                    payload.components = ktxLoader::getKTXComponents(payload.ktxData, slot == TextureSlot::Normal, slot == TextureSlot::Height);
                     payload.slot = slot;
                     payload.flags = flags;
 
@@ -252,11 +252,11 @@ void engine::TextureManager::processLoadTexturesAsync()
     }
 }
 
-void engine::TextureManager::flipImageVertically(unsigned char* data, int width, int height, int nrComponents)
+void engine::TextureManager::flipImageVertically(unsigned char* data, int width, int height, int channels)
 {
     if (!data) return;
 
-    const int rowSize = width * nrComponents;
+    const int rowSize = width * channels;
     std::vector<unsigned char> rowBuffer(rowSize);
 
     for (int y = 0; y < height / 2; ++y)
@@ -279,68 +279,20 @@ const std::shared_ptr<engine::Texture> engine::TextureManager::getTextureFromCac
     return nullptr;
 }
 
-//GLuint engine::TextureManager::createSolidColorTexture(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
-//{
-//    GLuint texture{};
-//    glGenTextures(1, &texture);
-//    glBindTexture(GL_TEXTURE_2D, texture);
-//
-//    // Define a single pixel with the given color
-//    unsigned char color[] = { r, g, b, a };
-//
-//    // Upload the texture data
-//    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, color);
-//
-//    // Set texture filtering parameters
-//    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-//    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-//
-//    // Set wrapping mode (clamp to edge since it’s a single pixel)
-//    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-//    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-//
-//    glBindTexture(GL_TEXTURE_2D, 0); // Unbind
-//
-//    return texture;
-//}
-
-//GLuint engine::TextureManager::loadCubemap(const std::vector<std::string>& faces)
-//{
-//    GLuint textureID;
-//    glGenTextures(1, &textureID);
-//    glBindTexture(GL_TEXTURE_CUBE_MAP, textureID);
-//
-//    int width = 0, height = 0, nrComponents = 0;
-//    for (unsigned int i = 0; i < faces.size(); i++)
-//    {
-//        unsigned char* data = SOIL_load_image(faces[i].c_str(), &width, &height, &nrComponents, SOIL_LOAD_AUTO);
-//        if (data)
-//        {
-//            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
-//            SOIL_free_image_data(data);
-//        }
-//        else
-//        {
-//            logger.error("Cubemap texture failed to load at path: {}", faces[i]);
-//            SOIL_free_image_data(data);
-//        }
-//    }
-//    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-//    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-//    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-//    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-//    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
-//
-//    return textureID;
-//}
-
-engine::CubemapTexturePayload engine::TextureManager::loadCubemap(const std::vector<std::string>& paths)
+std::optional<engine::CubemapTexturePayload> engine::TextureManager::loadCubemap(const std::vector<std::string>& paths)
 {
+    if (paths.size() != 6)
+        return std::nullopt;
+    
     CubemapTexturePayload payload;
+    payload.faces.reserve(paths.size());
 
     for (const auto& path : paths)
     {
-        int width = 0, height = 0, channels = 0;
+        if (path.empty())
+            continue;
+
+        int width{}, height{}, channels{};
         unsigned char* image = SOIL_load_image(path.c_str(), &width, &height, &channels, SOIL_LOAD_AUTO);
 
         if (!image)
@@ -365,55 +317,46 @@ engine::CubemapTexturePayload engine::TextureManager::loadCubemap(const std::vec
     return payload;
 }
 
-GLuint engine::TextureManager::loadHDRImage(const std::string& path, bool alpha, TextureFlags flags)
+std::optional<engine::HDRTextureData> engine::TextureManager::loadHDRTexture(const std::string& path)
 {
-    GLuint textureID;
-    int width{}, height{}, nrComponents{};
+    if (path.empty())
+        return std::nullopt;
+    
+    int width{}, height{}, channels{};
+    float* image = SOIL_load_HDR_image(path.c_str(), &width, &height, &channels, SOIL_LOAD_AUTO);
 
-    float* data = SOIL_load_HDR_image(path.c_str(), &width, &height, &nrComponents, SOIL_LOAD_AUTO);
-    if (data)
+    if (!image)
     {
-        GLenum internalFormat = (alpha && nrComponents == 4) ? GL_RGBA32F : GL_RGB32F;
-        GLenum format = (alpha && nrComponents == 4) ? GL_RGBA : GL_RGB;
-
-        glGenTextures(1, &textureID);
-        glBindTexture(GL_TEXTURE_2D, textureID);
-
-        glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, format, GL_FLOAT, data);
-
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, hasFlag(flags, TextureFlag_RepeatTexture) ? GL_REPEAT : GL_CLAMP_TO_EDGE);
-
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); // Trilinear filtering
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-        glGenerateMipmap(GL_TEXTURE_2D); // Improves quality at different distances
-
-        SOIL_free_float_image_data(data);
-    }
-    else
-    {
-        logger.error("HDR texture failed to load at path: {}", path);
-        SOIL_free_float_image_data(data);
-        exit(EXIT_FAILURE);
+        logger.error("HDR texture failed to load: {}", path);
+        return std::nullopt;
     }
 
-    return textureID;
+    const size_t pixelCount = static_cast<size_t>(width) * static_cast<size_t>(height) * static_cast<size_t>(channels);
+
+    HDRTextureData result;
+    result.width = width;
+    result.height = height;
+    result.channels = channels;
+    result.pixels.assign(image, image + pixelCount);
+
+    SOIL_free_float_image_data(image);
+
+    return result;
 }
 
 engine::TexturePayload engine::TextureManager::loadTextureFromFile(const std::string& path, const TextureSlot& slot, TextureFlags flags)
 {
-    int width{}, height{}, nrComponents{};
-    unsigned char* data = SOIL_load_image(path.c_str(), &width, &height, &nrComponents, SOIL_LOAD_AUTO);
+    int width{}, height{}, channels{};
+    unsigned char* data = SOIL_load_image(path.c_str(), &width, &height, &channels, SOIL_LOAD_AUTO);
 
     if (hasFlag(flags, TextureFlag_InvertY))
-        flipImageVertically(data, width, height, nrComponents);
+        flipImageVertically(data, width, height, channels);
 
     // SOIL_free_image_data muts be called by caller after the texture is uploaded to GPU, otherwise the texture data will be lost and the texture will be black
-    return TexturePayload{ TextureSourceType::RawPixels, slot, flags, data, nullptr, width, height, nrComponents };
+    return TexturePayload{ TextureSourceType::RawPixels, slot, flags, data, nullptr, width, height, channels };
 }
 
-engine::TextureData engine::TextureManager::loadTextureFromMemory(const unsigned char* data, size_t size, const char* path, TextureFlags flags)
+std::optional<engine::TextureData> engine::TextureManager::loadTextureFromMemory(const unsigned char* data, size_t size, const char* path, TextureFlags flags)
 {
     int width = 0, height = 0, channels = 0;
 
@@ -422,36 +365,33 @@ engine::TextureData engine::TextureManager::loadTextureFromMemory(const unsigned
     // Load image from memory buffer using SOIL
     unsigned char* image = SOIL_load_image_from_memory(data, static_cast<int>(size), &width, &height, &channels, SOIL_LOAD_AUTO);
 
-    if (hasFlag(flags, TextureFlag_InvertY))
-        flipImageVertically(image, width, height, channels);
-
     if (!image)
     {
         std::cerr << "Failed to load embedded texture from memory." << std::endl;
-        return TextureData{};
+        return std::nullopt;
     }
+
+    if (hasFlag(flags, TextureFlag_InvertY))
+        flipImageVertically(image, width, height, channels);
 
     TextureFormat format = getTextureFormat(channels);
 
     std::vector<unsigned char> pixels;
-    if (image)
-    {
-        const size_t imageSize = static_cast<size_t>(width) * static_cast<size_t>(height) * static_cast<size_t>(channels);
-        pixels = std::vector<unsigned char>(image, image + imageSize);
-        SOIL_free_image_data(image);
-    }
+    const size_t imageSize = static_cast<size_t>(width) * static_cast<size_t>(height) * static_cast<size_t>(channels);
+    pixels = std::vector<unsigned char>(image, image + imageSize);
 
+    SOIL_free_image_data(image);
+    
     return TextureData{ width, height, channels, format, flags, pixels };
 }
 
-engine::TextureData engine::TextureManager::loadUncompressedTexture(const unsigned char* data, unsigned int width, unsigned int height, TextureFlags flags)
+std::optional<engine::TextureData> engine::TextureManager::loadUncompressedTexture(const unsigned char* data, unsigned int width, unsigned int height, TextureFlags flags)
 {
     if (!data || height == 0 || width == 0)
     {
         std::cerr << "Invalid uncompressed texture." << std::endl;
-        return TextureData{};
+        return std::nullopt;
     }
-
 
     int channels = 4; // aiTexel is always RGBA
 
@@ -493,21 +433,6 @@ const engine::TextureFormat engine::TextureManager::getTextureFormat(int channel
     }
 
     return format;
-}
-
-bool engine::TextureManager::isNormalMap(const std::string& filename)
-{
-    return filename.find("normal") != std::string::npos || filename.find("_n") != std::string::npos || filename.find("_norm") != std::string::npos;
-}
-
-bool engine::TextureManager::isHeightMap(const std::string& filename)
-{
-    return filename.find("height") != std::string::npos || filename.find("_h") != std::string::npos;
-}
-
-bool engine::TextureManager::isCompressedFile(const std::string& filename)
-{
-    return isKTXFile(filename) || isKTX2File(filename);
 }
 
 bool engine::TextureManager::isDDSFile(const std::string& filename)

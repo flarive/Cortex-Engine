@@ -503,7 +503,7 @@ std::string engine::AssimpMeshLoader::getTexture(const aiScene* scene, aiMateria
             const aiTexture* aiTex = scene->mTextures[index];
 
 
-            TextureData textureData;
+            std::optional<TextureData> textureData;
 
             if (aiTex->mHeight == 0)
             {
@@ -517,7 +517,8 @@ std::string engine::AssimpMeshLoader::getTexture(const aiScene* scene, aiMateria
             }
 
             // Cache result
-            TextureManagerInternal::textureCache[path] = std::make_shared<Texture>(slot, path, textureData);
+            if (textureData.has_value())
+                TextureManagerInternal::textureCache[path] = std::make_shared<Texture>(slot, path, textureData.value());
         }
 
         // just to avoid loading 2 times the same texture path

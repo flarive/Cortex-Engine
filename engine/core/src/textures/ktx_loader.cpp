@@ -1,15 +1,15 @@
 #include "../../include/textures/ktx_loader.h"
 
-GLuint engine::ktxLoader::loadAndUploadKTX(const std::string& filename, bool isNormalMap, bool isHeightMap)
-{
-    ktxTexture* cpu = loadKTX(filename, isNormalMap, isHeightMap);
-    if (!cpu) return 0;
-
-    TextureUploadResult result = uploadKTX_OpenGL(cpu);
-
-    ktxTexture_Destroy(cpu);
-    return result.textureID;
-}
+//GLuint engine::ktxLoader::loadAndUploadKTX(const std::string& filename, bool isNormalMap, bool isHeightMap)
+//{
+//    ktxTexture* cpu = loadKTX(filename, isNormalMap, isHeightMap);
+//    if (!cpu) return 0;
+//
+//    TextureUploadResult result = uploadKTX_OpenGL(cpu);
+//
+//    ktxTexture_Destroy(cpu);
+//    return result.textureID;
+//}
 
 ktxTexture* engine::ktxLoader::loadKTX(const std::string& filename, bool isNormalMap, bool isHeightMap)
 {
@@ -42,37 +42,37 @@ ktxTexture* engine::ktxLoader::loadKTX(const std::string& filename, bool isNorma
     return kTexture;
 }
 
-engine::TextureUploadResult engine::ktxLoader::uploadKTX_OpenGL(ktxTexture* kTexture)
-{
-    TextureUploadResult result{};
-    
-    if (!kTexture)
-        return result;
-
-    GLuint tex = 0;
-    glGenTextures(1, &tex);
-
-    GLenum target = 0;
-    GLenum glerror = 0;
-
-    // Your version of libktx requires 4 arguments
-    if (ktxTexture_GLUpload(kTexture, &tex, &target, &glerror) != KTX_SUCCESS)
-    {
-        glDeleteTextures(1, &tex);
-        return result;
-    }
-
-    result.textureID = tex;
-
-    // Apply sampler parameters
-    glBindTexture(target, tex);
-    glTexParameteri(target, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(target, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-    glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    return result;
-}
+//engine::TextureUploadResult engine::ktxLoader::uploadKTX_OpenGL(ktxTexture* kTexture)
+//{
+//    TextureUploadResult result{};
+//    
+//    if (!kTexture)
+//        return result;
+//
+//    GLuint tex = 0;
+//    glGenTextures(1, &tex);
+//
+//    GLenum target = 0;
+//    GLenum glerror = 0;
+//
+//    // Your version of libktx requires 4 arguments
+//    if (ktxTexture_GLUpload(kTexture, &tex, &target, &glerror) != KTX_SUCCESS)
+//    {
+//        glDeleteTextures(1, &tex);
+//        return result;
+//    }
+//
+//    result.textureID = tex;
+//
+//    // Apply sampler parameters
+//    glBindTexture(target, tex);
+//    glTexParameteri(target, GL_TEXTURE_WRAP_S, GL_REPEAT);
+//    glTexParameteri(target, GL_TEXTURE_WRAP_T, GL_REPEAT);
+//    glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+//    glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+//
+//    return result;
+//}
 
 
 ktx_transcode_fmt_e engine::ktxLoader::chooseTranscodeFormat(bool isNormalMap, bool isHeightMap)

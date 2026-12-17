@@ -39,7 +39,7 @@ void engine::UISprite::setup(GLFWwindow* window, const std::string& filepath)
     if (spriteTex)
     {
         // why OpenGLTextureGPUResource here ????????????????? Should not !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-        std::shared_ptr<OpenGLTextureGPUResource> resource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(spriteTex->getGPUResource());
+        std::shared_ptr<OpenGLTextureGPUResource> resource = std::static_pointer_cast<OpenGLTextureGPUResource>(spriteTex->getGPUResource());
         if (!resource)
             return;
 

@@ -153,8 +153,8 @@ void engine::UIText::draw(const std::string& text, float x, float y, float scale
     // Send to GPU
     glBindVertexArray(m_VAO);
 
-    RenderState::enableBlending();
-    RenderState::setBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    OpenGLHelper::enableBlending();
+    OpenGLHelper::setBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     // iterate through all characters
     std::string::const_iterator c;

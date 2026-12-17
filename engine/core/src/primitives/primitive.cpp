@@ -4,7 +4,7 @@
 
 #include "../../include/managers/log_manager.h"
 
-#include "../../include/backends/opengl/render_state.h" // TO REMOVE !!!!!!!!!!!!!
+#include "../../include/backends/opengl/opengl_helper.h" // TO REMOVE !!!!!!!!!!!!!
 
 #include "../../include/backends/opengl/opengl_mesh_gpu_resource.h"
 #include "../../include/backends/vulkan/vulkan_mesh_gpu_resource.h"
@@ -47,21 +47,21 @@ void engine::Primitive::handleOpacity(std::unique_ptr<Shader>& shader)
 
     if (cutout)
     {
-        RenderState::setOpaque();
+        OpenGLHelper::setOpaque();
     }
     else if (transparent)
     {
-        RenderState::setTransparent();
+        OpenGLHelper::setTransparent();
     }
     else
     {
-        RenderState::setOpaque();
+        OpenGLHelper::setOpaque();
     }
 
     if (shader->getShaderType() == ShaderType::DepthBufferDirectionalLights || shader->getShaderType() == ShaderType::DepthBufferPointLights)
     {
         // DO NOT apply transparency logic here
-        RenderState::setOpaque();
+        OpenGLHelper::setOpaque();
     }
 }
 

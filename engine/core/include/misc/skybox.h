@@ -3,13 +3,14 @@
 #include "../misc/noncopyable.h"
 #include "../shaders/shader.h"
 
-#include "../backends/opengl/render_state.h"
+#include "../backends/opengl/opengl_helper.h"
 
 #include "../backends/opengl/opengl_skybox_gpu_resource.h"
 
 #include "../textures/cubemap_texture_payload.h"
 
 #include <vector>
+#include <optional>
 
 namespace engine
 {
@@ -21,7 +22,7 @@ namespace engine
 
         void setup(const std::vector<std::string>& faces);
         
-        const CubemapTexturePayload& getCPUResource() const { return m_cpuResource; }
+        const std::optional<CubemapTexturePayload>& getCPUResource() const { return m_cpuResource; }
 
 
         void setGPUResource(const std::shared_ptr<SkyboxGPUResource>& resource) { m_gpuResource = resource; }
@@ -33,7 +34,52 @@ namespace engine
 
 
     private:
-        CubemapTexturePayload m_cpuResource;
+        std::optional<CubemapTexturePayload> m_cpuResource;
         std::shared_ptr<SkyboxGPUResource> m_gpuResource{};
+    };
+
+    inline float skyboxVertices[] = {
+        // positions          
+        -1.0f,  1.0f, -1.0f,
+        -1.0f, -1.0f, -1.0f,
+         1.0f, -1.0f, -1.0f,
+         1.0f, -1.0f, -1.0f,
+         1.0f,  1.0f, -1.0f,
+        -1.0f,  1.0f, -1.0f,
+
+        -1.0f, -1.0f,  1.0f,
+        -1.0f, -1.0f, -1.0f,
+        -1.0f,  1.0f, -1.0f,
+        -1.0f,  1.0f, -1.0f,
+        -1.0f,  1.0f,  1.0f,
+        -1.0f, -1.0f,  1.0f,
+
+         1.0f, -1.0f, -1.0f,
+         1.0f, -1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f, -1.0f,
+         1.0f, -1.0f, -1.0f,
+
+        -1.0f, -1.0f,  1.0f,
+        -1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f, -1.0f,  1.0f,
+        -1.0f, -1.0f,  1.0f,
+
+        -1.0f,  1.0f, -1.0f,
+         1.0f,  1.0f, -1.0f,
+         1.0f,  1.0f,  1.0f,
+         1.0f,  1.0f,  1.0f,
+        -1.0f,  1.0f,  1.0f,
+        -1.0f,  1.0f, -1.0f,
+
+        -1.0f, -1.0f, -1.0f,
+        -1.0f, -1.0f,  1.0f,
+         1.0f, -1.0f, -1.0f,
+         1.0f, -1.0f, -1.0f,
+        -1.0f, -1.0f,  1.0f,
+         1.0f, -1.0f,  1.0f
     };
 }

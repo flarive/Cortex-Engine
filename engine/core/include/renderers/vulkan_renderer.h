@@ -43,6 +43,7 @@ namespace engine
 		void unbindShaderTextures(const std::vector<std::shared_ptr<Texture>>& textures, int baseUnit = Material::MATERIAL_BASE_UNIT) const override;
 
 		std::shared_ptr<TextureGPUResource> uploadTexture(const TextureData& textureData) override;
+		std::shared_ptr<TextureGPUResource> uploadHDRTexture(const HDRTextureData& textureData) override;
 
 		GLuint loadMTexture() override;
 		GLuint loadLUTTexture() override;

@@ -96,13 +96,15 @@ void engine::VulkanRenderer::uploadEditorTexture(Texture& texture)
 
 }
 
-
 std::shared_ptr<engine::TextureGPUResource> engine::VulkanRenderer::uploadTexture(const engine::TextureData& textureData)
 {
     return std::make_shared<engine::VulkanTextureGPUResource>();
 }
 
-
+std::shared_ptr<engine::TextureGPUResource> uploadHDRTexture(const engine::HDRTextureData& textureData)
+{
+    return std::make_shared<engine::VulkanTextureGPUResource>();
+}
 
 engine::VulkanRenderer::~VulkanRenderer()
 {

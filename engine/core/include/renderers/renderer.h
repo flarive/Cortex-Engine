@@ -16,7 +16,7 @@
 #include "../primitives/terrain.h"
 #include "../misc/skybox.h"
 
-#include "../backends/opengl/render_state.h"
+#include "../backends/opengl/opengl_helper.h"
 
 #include "../debug/debug_plane_grid.h"
 
@@ -238,6 +238,7 @@ namespace engine
 
 
 		virtual std::shared_ptr<TextureGPUResource> uploadTexture(const TextureData& textureData) = 0;
+		virtual std::shared_ptr<TextureGPUResource> uploadHDRTexture(const HDRTextureData& textureData) = 0;
 
 		// renderCube() renders a 1x1 3D cube in NDC.
 		// -------------------------------------------------

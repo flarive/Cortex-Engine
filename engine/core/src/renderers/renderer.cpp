@@ -20,18 +20,18 @@ void engine::Renderer::enableDepthTest(bool enable)
 {
     // enable z buffer (depth test) to have correct objects depth ordering
     if (enable)
-        RenderState::enableDepthTest();
+        OpenGLHelper::enableDepthTest();
     else
-        RenderState::disableDepthTest();
+        OpenGLHelper::disableDepthTest();
 }
 
 void engine::Renderer::enableStencilTest(bool enable)
 {
     // enable stencil buffer (stencil test) to have objects outlining
     if (enable)
-        RenderState::enableStencilTest();
+        OpenGLHelper::enableStencilTest();
     else
-        RenderState::disableStencilTest();
+        OpenGLHelper::disableStencilTest();
 }
 
 void engine::Renderer::enableFaceCulling(bool enable)
@@ -40,13 +40,13 @@ void engine::Renderer::enableFaceCulling(bool enable)
     {
         // optim : do not display hidden faces
         // consistent winding orders needed (counter-clockwise by default)
-        RenderState::enableFaceCulling();
-        RenderState::setCullFace(GL_BACK);
-        RenderState::setFrontFace(GL_CCW);
+        OpenGLHelper::enableFaceCulling();
+        OpenGLHelper::setCullFace(GL_BACK);
+        OpenGLHelper::setFrontFace(GL_CCW);
     }
     else
     {
-        RenderState::disableFaceCulling();
+        OpenGLHelper::disableFaceCulling();
     }
 }
 
@@ -240,10 +240,10 @@ void engine::Renderer::computeSpotLightDepthMapFramebuffer(std::unique_ptr<Shade
     glClear(GL_DEPTH_BUFFER_BIT);
 
 
-    RenderState::enableDepthBiasingForFilledPolygons(); // fix peter panning
-    RenderState::setPolygonOffset(2.0f, 4.0f); // Adjust these values to fine-tune shadow biasing
+    OpenGLHelper::enableDepthBiasingForFilledPolygons(); // fix peter panning
+    OpenGLHelper::setPolygonOffset(2.0f, 4.0f); // Adjust these values to fine-tune shadow biasing
     update(directionalDepthMapShader, directionalDepthMapTessellationShader);
-    RenderState::disableDepthBiasingForFilledPolygons();
+    OpenGLHelper::disableDepthBiasingForFilledPolygons();
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
@@ -567,11 +567,11 @@ void engine::Renderer::computeColorFramebuffer(const SceneSettings& settings)
     //draw color framebuffer to screen
 
     // IMPORTANT: restore to fill before drawing the screen quad
-    RenderState::disableWireframe();
+    OpenGLHelper::disableWireframe();
 
     //now bind back to default framebuffer and draw a quad plane with the attached framebuffer color texture
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    RenderState::disableDepthTest(); // disable depth test so screen-space quad isn't discarded due to depth test.
+    OpenGLHelper::disableDepthTest(); // disable depth test so screen-space quad isn't discarded due to depth test.
     // clear all relevant buffers
     glClearColor(0.1f, 0.1f, 0.1f, 1.0f); // set clear color (not really necessary actually, since we won't be able to see behind the quad anyways)
     glClear(GL_COLOR_BUFFER_BIT);
@@ -599,11 +599,11 @@ void engine::Renderer::computeColorFramebuffer(const SceneSettings& settings)
 void engine::Renderer::computeHDRColorFramebuffer(int width, int height, const SceneSettings& settings)
 {
     // IMPORTANT: restore to fill before drawing the screen quad
-    RenderState::disableWireframe();
+    OpenGLHelper::disableWireframe();
 
     // Bind default framebuffer (usually SDR)
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    RenderState::disableDepthTest();
+    OpenGLHelper::disableDepthTest();
     glViewport(0, 0, width, height);
 
     glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
@@ -658,7 +658,7 @@ void engine::Renderer::updateEditorPropertySettings(int width, int height)
     static bool lastRenderModeWireframe = settings.drawAsWireframe;
     if (lastRenderModeWireframe != settings.drawAsWireframe)
     {
-        settings.drawAsWireframe ? RenderState::enableWireframe() : RenderState::disableWireframe();
+        settings.drawAsWireframe ? OpenGLHelper::enableWireframe() : OpenGLHelper::disableWireframe();
         lastRenderModeWireframe = settings.drawAsWireframe;
     }
 

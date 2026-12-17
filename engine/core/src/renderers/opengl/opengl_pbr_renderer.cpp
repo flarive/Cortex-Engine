@@ -131,7 +131,7 @@ void engine::OpenGLPbrRenderer::extractBloomBrightPass(float bloomThreshold)
 {
     glBindFramebuffer(GL_FRAMEBUFFER, m_bloomFBO);
 
-    RenderState::disableDepthTest();
+    OpenGLHelper::disableDepthTest();
 
     bloomBrightExtractionShader->use();
 	bloomBrightExtractionShader->setFloat("bloomThreshold", bloomThreshold); // or 2.0f, depending on your scene's brightness
@@ -141,7 +141,7 @@ void engine::OpenGLPbrRenderer::extractBloomBrightPass(float bloomThreshold)
 
     renderQuad();
 
-    RenderState::enableDepthTest();
+    OpenGLHelper::enableDepthTest();
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
@@ -155,7 +155,7 @@ void engine::OpenGLPbrRenderer::blurBloomTexture(ubyte bloomBlurPasses)
     {
         glBindFramebuffer(GL_FRAMEBUFFER, m_pingPongFBO[horizontal]);
 
-        RenderState::disableDepthTest();
+        OpenGLHelper::disableDepthTest();
 
         bloomBlurShader->use();
         bloomBlurShader->setBool("horizontal", horizontal);
@@ -165,7 +165,7 @@ void engine::OpenGLPbrRenderer::blurBloomTexture(ubyte bloomBlurPasses)
 
         renderQuad();
 
-        RenderState::enableDepthTest();
+        OpenGLHelper::enableDepthTest();
 
         horizontal = !horizontal;
         firstIteration = false;
@@ -184,7 +184,7 @@ void engine::OpenGLPbrRenderer::initRenderStates(const SceneSettings& settings)
     // set depth function to less than AND equal for skybox depth trick.
     glDepthFunc(GL_LEQUAL);
     // enable seamless cubemap sampling for lower mip levels in the pre-filter map.
-    RenderState::enableCubeMapSeamless();
+    OpenGLHelper::enableCubeMapSeamless();
     // enable objects outlining
     enableStencilTest(true);
     glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
@@ -330,7 +330,25 @@ void engine::OpenGLPbrRenderer::generateEnvironmentMap(const SceneSettings& sett
 {
     // pbr: load the HDR environment map
     // ---------------------------------
-    unsigned int hdrTexture = !settings.HDRSkyboxFilePath.empty() ? engine::TextureManager::loadHDRImage(FileSystemManager::getPath(settings.HDRSkyboxFilePath)) : 0;
+    GLuint hdrTextureID{};
+    if (!settings.HDRSkyboxFilePath.empty())
+    {
+        std::optional<HDRTextureData> hdrTextureData = TextureManager::loadHDRTexture(FileSystemManager::getPath(settings.HDRSkyboxFilePath));
+        if (hdrTextureData)
+        {
+            auto gpuResource = uploadHDRTexture(*hdrTextureData);
+            std::shared_ptr<OpenGLTextureGPUResource> hdrTexture = std::static_pointer_cast<OpenGLTextureGPUResource>(gpuResource);
+            if (hdrTexture)
+            {
+                hdrTextureID = hdrTexture->textureID;
+            }
+        }
+
+        if (hdrTextureID == 0)
+        {
+            logger.error("Failed to create HDR environment texture: {}", settings.HDRSkyboxFilePath);
+        }
+    }
 
     // pbr: setup cubemap to render to and attach to framebuffer
     // ---------------------------------------------------------
@@ -354,7 +372,7 @@ void engine::OpenGLPbrRenderer::generateEnvironmentMap(const SceneSettings& sett
     equirectangularToCubemapShader->setInt("equirectangularMap", 0);
     equirectangularToCubemapShader->setMat4("projection", m_captureProjection);
     glActiveTexture(GL_TEXTURE0 + 0);
-    glBindTexture(GL_TEXTURE_2D, hdrTexture);
+    glBindTexture(GL_TEXTURE_2D, hdrTextureID);
 
     glViewport(0, 0, vsize, vsize); // don't forget to configure the viewport to the capture dimensions.
     glBindFramebuffer(GL_FRAMEBUFFER, captureFBO);
@@ -528,8 +546,8 @@ void engine::OpenGLPbrRenderer::beginFrame(const SceneSettings& settings, int wi
 
     // Bind HDR/MSAA color framebuffer
     glBindFramebuffer(GL_FRAMEBUFFER, colorFramebuffer);
-    RenderState::enableDepthTest();
-    RenderState::enableStencilTest();
+    OpenGLHelper::enableDepthTest();
+    OpenGLHelper::enableStencilTest();
 
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
@@ -538,9 +556,9 @@ void engine::OpenGLPbrRenderer::beginFrame(const SceneSettings& settings, int wi
 
     // Wireframe toggle
     if (settings.drawAsWireframe)
-        RenderState::enableWireframe();
+        OpenGLHelper::enableWireframe();
     else
-        RenderState::disableWireframe();
+        OpenGLHelper::disableWireframe();
 }
 
 
@@ -552,7 +570,7 @@ void engine::OpenGLPbrRenderer::renderDebug(const engine::FrameData& frameData, 
 
 void engine::OpenGLPbrRenderer::renderSkybox(const engine::FrameData& frameData, const engine::SceneSettings& settings)
 {
-    RenderState::disableDepthMask();
+    OpenGLHelper::disableDepthMask();
     backgroundShader->use();
     backgroundShader->setMat4("view", frameData.view);
     backgroundShader->setMat4("projection", frameData.projection);
@@ -564,7 +582,7 @@ void engine::OpenGLPbrRenderer::renderSkybox(const engine::FrameData& frameData,
     if (!settings.HDRSkyboxHide)
         renderCube();
 
-    RenderState::enableDepthMask(); // restore depth writes
+    OpenGLHelper::enableDepthMask(); // restore depth writes
 }
 
 void engine::OpenGLPbrRenderer::setupPBRPass(const engine::FrameData& frameData, const engine::SceneSettings& settings)

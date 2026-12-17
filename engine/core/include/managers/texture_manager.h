@@ -39,14 +39,6 @@ namespace engine
         bool isValid() const { return type != TextureSourceType::Unknown; }
     };
     
-    struct TextureUploadResult final {
-        GLuint textureID;
-        int width;
-        int height;
-        int nbComponents;
-        ubyte thumbnailLevel;
-    };
-
     struct AsyncTextureLoadResult final
     {
         std::future<TexturePayload> future;
@@ -83,18 +75,16 @@ namespace engine
         static void processLoadTexturesAsync(); // trigger all async request
         
         
-        // shoud be moved to renderer
-        //static GLuint createSolidColorTexture(unsigned char r, unsigned char g, unsigned char b, unsigned char a);
-        //static GLuint loadCubemap(const std::vector<std::string>& faces);
-        static CubemapTexturePayload loadCubemap(const std::vector<std::string>& paths);
-        static GLuint loadHDRImage(const std::string& path, bool alpha = false, TextureFlags flags = TextureFlag_RepeatTexture);
+        // Load a non HDR texture based skybox (6 texture path expected)
+        static std::optional<engine::CubemapTexturePayload> loadCubemap(const std::vector<std::string>& paths);
+        static std::optional<engine::HDRTextureData> loadHDRTexture(const std::string& path);
 
 
 
         static TexturePayload loadTextureFromFile(const std::string& path, const TextureSlot& slot, TextureFlags flags = TextureFlag_None);
 
-        static TextureData loadTextureFromMemory(const unsigned char* data, size_t size, const char* path, TextureFlags flags = TextureFlag_RepeatTexture | TextureFlag_GenerateMipmaps);
-        static TextureData loadUncompressedTexture(const unsigned char* data, unsigned int width, unsigned int height, TextureFlags flags = TextureFlag_RepeatTexture | TextureFlag_GenerateMipmaps);
+        static std::optional<TextureData> loadTextureFromMemory(const unsigned char* data, size_t size, const char* path, TextureFlags flags = TextureFlag_RepeatTexture | TextureFlag_GenerateMipmaps);
+        static std::optional<TextureData> loadUncompressedTexture(const unsigned char* data, unsigned int width, unsigned int height, TextureFlags flags = TextureFlag_RepeatTexture | TextureFlag_GenerateMipmaps);
 
         
         // do not delete !!!! move it !
@@ -105,14 +95,11 @@ namespace engine
         
 
     private:
-        static void flipImageVertically(unsigned char* data, int width, int height, int nrComponents);
+        static void flipImageVertically(unsigned char* data, int width, int height, int channels);
 
         static const TextureFormat getTextureFormat(int channels);
 
-        static bool isNormalMap(const std::string& filename);
-        static bool isHeightMap(const std::string& filename);
 
-        static bool isCompressedFile(const std::string& filename);
         static bool isDDSFile(const std::string& filename);
         static bool isKTXFile(const std::string& filename);
         static bool isKTX2File(const std::string& filename);

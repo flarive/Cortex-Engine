@@ -1,6 +1,6 @@
 #include "../../include/models/mesh.h"
 
-#include "../../include/backends/opengl/render_state.h"
+#include "../../include/backends/opengl/opengl_helper.h"
 #include "../../include/debug/opengl_debug.h"
 
 #include "../../include/managers/log_manager.h"
@@ -28,21 +28,21 @@ void engine::Mesh::handleOpacity(std::unique_ptr<Shader>& shader)
 
     if (cutout)
     {
-        RenderState::setOpaque();
+        OpenGLHelper::setOpaque(); // openGL specific !!!!!!!!!!
     }
     else if (transparent)
     {
-        RenderState::setTransparent();
+        OpenGLHelper::setTransparent();
     }
     else
     {
-        RenderState::setOpaque();
+        OpenGLHelper::setOpaque(); // openGL specific !!!!!!!!!!
     }
 
     if (shader->getShaderType() == ShaderType::DepthBufferDirectionalLights || shader->getShaderType() == ShaderType::DepthBufferPointLights)
     {
         // DO NOT apply transparency logic here
-        RenderState::setOpaque();
+        OpenGLHelper::setOpaque(); // openGL specific !!!!!!!!!!
     }
 }
 

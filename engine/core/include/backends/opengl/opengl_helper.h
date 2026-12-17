@@ -7,7 +7,7 @@ namespace engine
     /// <summary>
     /// OpenGL render state helper
     /// </summary>
-    class RenderState final
+    class OpenGLHelper final
     {
     public:
 

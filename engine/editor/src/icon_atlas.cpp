@@ -34,7 +34,7 @@ GLuint engine::IconAtlas::getTextureID() const
         return 0;
 
     // hard coded openGL here ?????????????
-    auto resource2 = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(resource);
+    auto resource2 = std::static_pointer_cast<OpenGLTextureGPUResource>(resource);
     if (resource2)
     {
         return resource2->textureID;

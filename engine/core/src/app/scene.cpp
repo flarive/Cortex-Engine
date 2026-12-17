@@ -1219,8 +1219,8 @@ void engine::Scene::sortRenderItems()
 
 void engine::Scene::drawOpaqueQueue(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, const glm::mat4& projection, const glm::mat4& view)
 {
-    RenderState::enableDepthTest();
-    RenderState::enableDepthMask();
+    OpenGLHelper::enableDepthTest();
+    OpenGLHelper::enableDepthMask();
 
     for (RenderItem& item : opaqueQueue)
     {
@@ -1296,21 +1296,21 @@ void engine::Scene::drawOpaqueQueue(std::unique_ptr<Shader>& shader, std::unique
         if (shader->getName() == "outline")
         {
             // Restore state
-            RenderState::enableStencilWrite();
-            RenderState::setStencilFunc(GL_ALWAYS, 0, 0xFF);    // write pass
+            OpenGLHelper::enableStencilWrite();
+            OpenGLHelper::setStencilFunc(GL_ALWAYS, 0, 0xFF);    // write pass
         }
     }
 }
 
 void engine::Scene::drawTransparentQueue(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, const glm::mat4& projection, const glm::mat4& view)
 {
-    RenderState::enableBlending();
-    RenderState::blend();
-    RenderState::enableDepthTest();
+    OpenGLHelper::enableBlending();
+    OpenGLHelper::blend();
+    OpenGLHelper::enableDepthTest();
 
     // Important:
     // read depth but don't write it
-    RenderState::disableDepthMask();
+    OpenGLHelper::disableDepthMask();
 
     for (RenderItem& item : transparentQueue)
     {
@@ -1385,13 +1385,13 @@ void engine::Scene::drawTransparentQueue(std::unique_ptr<Shader>& shader, std::u
     if (shader->getName() == "outline")
     {
         // Restore state
-        RenderState::enableStencilWrite();
-        RenderState::setStencilFunc(GL_ALWAYS, 0, 0xFF);    // write pass
+        OpenGLHelper::enableStencilWrite();
+        OpenGLHelper::setStencilFunc(GL_ALWAYS, 0, 0xFF);    // write pass
     }
 
     // Restore default state
-    RenderState::enableDepthMask();
-    RenderState::disableBlending();
+    OpenGLHelper::enableDepthMask();
+    OpenGLHelper::disableBlending();
 }
 
 void engine::Scene::drawNonQueuedComponentsRecursive(const std::shared_ptr<Entity>& entity, std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, const glm::mat4& projection, const glm::mat4& view)

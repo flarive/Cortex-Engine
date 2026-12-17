@@ -65,6 +65,7 @@ namespace engine
 
 
 		std::shared_ptr<TextureGPUResource> uploadTexture(const TextureData& textureData) override;
+		std::shared_ptr<TextureGPUResource> uploadHDRTexture(const HDRTextureData& textureData) override;
 
 		GLuint loadMTexture() override;
 		GLuint loadLUTTexture() override;

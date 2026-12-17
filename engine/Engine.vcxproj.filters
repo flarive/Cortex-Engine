@@ -654,7 +654,7 @@
     <ClCompile Include="..\libs\glad\src\opengl\glad.c">
       <Filter>sources\backends\opengl</Filter>
     </ClCompile>
-    <ClCompile Include="core\src\backends\opengl\render_state.cpp">
+    <ClCompile Include="core\src\backends\opengl\opengl_helper.cpp">
       <Filter>sources\core\backends\opengl</Filter>
     </ClCompile>
     <ClCompile Include="core\src\app\opengl_app.cpp">
@@ -702,14 +702,14 @@
     <ClCompile Include="core\src\backends\vulkan\vulkan_uniform_buffer.cpp">
       <Filter>sources\core\backends\vulkan</Filter>
     </ClCompile>
-    <ClCompile Include="core\src\renderers\vulkan\vulkan_phong_renderer.cpp">
-      <Filter>sources\core\backends\vulkan</Filter>
-    </ClCompile>
     <ClCompile Include="core\src\backends\opengl\opengl_uniform_buffer.cpp">
       <Filter>sources\core\backends\opengl</Filter>
     </ClCompile>
     <ClCompile Include="core\src\backends\vulkan\vulkan_helper.cpp">
       <Filter>sources\backends\vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="core\src\renderers\vulkan\vulkan_phong_renderer.cpp">
+      <Filter>sources\core\renderers\vulkan</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1115,7 +1115,7 @@
     <ClInclude Include="core\include\managers\input_manager.h">
       <Filter>headers\core\managers</Filter>
     </ClInclude>
-    <ClInclude Include="core\include\backends\opengl\render_state.h">
+    <ClInclude Include="core\include\backends\opengl\opengl_helper.h">
       <Filter>headers\core\backends\opengl</Filter>
     </ClInclude>
     <ClInclude Include="core\include\app\app_settings.h">

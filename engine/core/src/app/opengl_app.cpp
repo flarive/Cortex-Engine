@@ -44,7 +44,7 @@ void engine::OpenGLApp::setup()
     glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
     if (flags & GL_CONTEXT_FLAG_DEBUG_BIT) {
         // enable openGL debut ouput
-        RenderState::enableDebugOutput();
+        OpenGLHelper::enableDebugOutput();
         glDebugMessageCallback(openglDebugCallback, nullptr);
     }
     else {

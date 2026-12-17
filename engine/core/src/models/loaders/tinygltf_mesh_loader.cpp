@@ -854,12 +854,14 @@ std::string engine::GLtfMeshLoader::getTexture(const tg3_model& raw, const tg3_t
             size_t size = view.byte_length;
 
             // Load using your compressed loader (PNG/JPEG/etc)
-            TextureData textureData = TextureManager::loadTextureFromMemory(data, size, toStdString(img.mime_type).c_str(), TextureFlag_GenerateMipmaps | TextureFlag_RepeatTexture | TextureFlag_InvertY);
+            std::optional<TextureData> textureData = TextureManager::loadTextureFromMemory(data, size, toStdString(img.mime_type).c_str(), TextureFlag_GenerateMipmaps | TextureFlag_RepeatTexture | TextureFlag_InvertY);
 
-            // Cache
-            TextureManagerInternal::textureCache[path] = std::make_shared<Texture>(TextureSlot::Diffuse, path, textureData);
-
-            m_requestLoadingTextures.push_back(path);
+            if (textureData.has_value())
+            {
+                // Add it to texture data cache
+                TextureManagerInternal::textureCache[path] = std::make_shared<Texture>(TextureSlot::Diffuse, path, textureData.value());
+                m_requestLoadingTextures.push_back(path);
+            }
         }
 
         return path;

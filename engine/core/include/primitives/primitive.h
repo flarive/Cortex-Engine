@@ -145,29 +145,17 @@ namespace engine
 
         
     protected:
-		
-        
         unsigned int m_indexCount{};
-
-        
 
         // CPU geometry (API-independent geometry)
 		PrimitiveRenderData m_renderData;
 
-        // GPU resource (abstract)
+        // GPU resource (abstracted here)
         std::shared_ptr<MeshGPUResource> m_gpuResource{};
-
-
 
         std::shared_ptr<Material> m_material{};
 
-        
-
-        
-
         float m_uvScale{ 1.0f };
-
-
 
         bool m_canCastShadows{ true };
         bool m_canReceiveShadows{ true };
@@ -177,10 +165,6 @@ namespace engine
 
         void setMaterial(const std::shared_ptr<Material>& material);
 
-        
-        
-        
-
 
     private:
         glm::vec3 m_position{};
@@ -188,55 +172,7 @@ namespace engine
         glm::vec3 m_scale{};
 
         bool m_isTessellated{ false };
-
-        
         
         virtual void geometrySetup() = 0;
-    };
-
-
-    inline float skyboxVertices[] = {
-        // positions          
-        -1.0f,  1.0f, -1.0f,
-        -1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-         1.0f,  1.0f, -1.0f,
-        -1.0f,  1.0f, -1.0f,
-
-        -1.0f, -1.0f,  1.0f,
-        -1.0f, -1.0f, -1.0f,
-        -1.0f,  1.0f, -1.0f,
-        -1.0f,  1.0f, -1.0f,
-        -1.0f,  1.0f,  1.0f,
-        -1.0f, -1.0f,  1.0f,
-
-         1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-
-        -1.0f, -1.0f,  1.0f,
-        -1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f, -1.0f,  1.0f,
-        -1.0f, -1.0f,  1.0f,
-
-        -1.0f,  1.0f, -1.0f,
-         1.0f,  1.0f, -1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-        -1.0f,  1.0f,  1.0f,
-        -1.0f,  1.0f, -1.0f,
-
-        -1.0f, -1.0f, -1.0f,
-        -1.0f, -1.0f,  1.0f,
-         1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-        -1.0f, -1.0f,  1.0f,
-         1.0f, -1.0f,  1.0f
     };
 }

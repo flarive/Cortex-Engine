@@ -58,7 +58,12 @@ void engine::OpenGLBlinnPhongRenderer::setSkybox(const std::vector<std::string>&
 {
     m_skybox = std::make_shared<Skybox>();
     m_skybox->setup(faces);
-    m_skybox->setGPUResource(uploadSkybox(m_skybox->getCPUResource()));
+    auto cpuResource = m_skybox->getCPUResource();
+    if (cpuResource.has_value())
+    {
+        auto gpuResource = uploadSkybox(cpuResource.value());
+        m_skybox->setGPUResource(gpuResource);
+    }
 }
 
 void engine::OpenGLBlinnPhongRenderer::loop(int width, int height, std::shared_ptr<Camera>& camera, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::function<void()> updateUI, const std::string& hash)
@@ -108,7 +113,7 @@ void engine::OpenGLBlinnPhongRenderer::initRenderStates(const SceneSettings& set
     // enable depth testing
     enableDepthTest(true);
     // enable seamless cubemap sampling for lower mip levels in the pre-filter map.
-    RenderState::enableCubeMapSeamless();
+    OpenGLHelper::enableCubeMapSeamless();
     // enable objects outlining
     enableStencilTest(true);
     glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
@@ -257,7 +262,7 @@ void engine::OpenGLBlinnPhongRenderer::beginFrame(const SceneSettings& settings,
     
     // bind to color framebuffer and draw scene as we normally would to color texture 
     glBindFramebuffer(GL_FRAMEBUFFER, colorFramebuffer);
-    RenderState::enableDepthTest(); // enable depth testing (is disabled for rendering screen-space quad)
+    OpenGLHelper::enableDepthTest(); // enable depth testing (is disabled for rendering screen-space quad)
 
     renderBackground(settings); // Render your gradient or custom background
 
@@ -265,9 +270,9 @@ void engine::OpenGLBlinnPhongRenderer::beginFrame(const SceneSettings& settings,
 
     // Wireframe toggle
     if (settings.drawAsWireframe)
-        RenderState::enableWireframe();
+        OpenGLHelper::enableWireframe();
     else
-        RenderState::disableWireframe();
+        OpenGLHelper::disableWireframe();
 }
 
 void engine::OpenGLBlinnPhongRenderer::renderDebug(const engine::FrameData& frameData, const engine::SceneSettings& settings)
@@ -287,7 +292,7 @@ void engine::OpenGLBlinnPhongRenderer::renderSkybox(const engine::FrameData& fra
         return;
     }
 
-    std::shared_ptr<OpenGLSkyboxGPUResource> gpuResource = std::dynamic_pointer_cast<OpenGLSkyboxGPUResource>(m_skybox->getGPUResource());
+    std::shared_ptr<OpenGLSkyboxGPUResource> gpuResource = std::static_pointer_cast<OpenGLSkyboxGPUResource>(m_skybox->getGPUResource());
     if (!gpuResource)
     {
         logger.warn("Skybox GPU resource not ready.");
@@ -307,8 +312,8 @@ void engine::OpenGLBlinnPhongRenderer::renderSkybox(const engine::FrameData& fra
     }
 
     // Draw skybox last
-    RenderState::setDepthFunc(GL_LEQUAL);
-    RenderState::disableDepthMask();
+    OpenGLHelper::setDepthFunc(GL_LEQUAL);
+    OpenGLHelper::disableDepthMask();
 
     skyboxShader->use();
     skyboxShader->setMat4("view", glm::mat4(glm::mat3(frameData.view))); // remove translation
@@ -327,8 +332,8 @@ void engine::OpenGLBlinnPhongRenderer::renderSkybox(const engine::FrameData& fra
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
 
-    RenderState::enableDepthMask();
-    RenderState::setDepthFunc(GL_LESS);
+    OpenGLHelper::enableDepthMask();
+    OpenGLHelper::setDepthFunc(GL_LESS);
 }
 
 void engine::OpenGLBlinnPhongRenderer::setupBlinnPhongPass(const engine::FrameData& frameData, const engine::SceneSettings& settings)

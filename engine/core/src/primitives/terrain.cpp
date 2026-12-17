@@ -67,50 +67,10 @@ void engine::Terrain::init()
 
 void engine::Terrain::geometrySetup()
 {
-    // === Step 1: Generate vertex data ===
     m_renderData.vertices.clear();
-
     m_renderData.vertices = generateVertices();
 
     m_verticeCount = static_cast<unsigned int>(m_renderData.vertices.size());
-
-    //glGenVertexArrays(1, &m_VAO);
-    //glBindVertexArray(m_VAO);
-
-    //glGenBuffers(1, &m_VBO);
-    //glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-
-    //// Upload full Vertex structs
-    //glBufferData(GL_ARRAY_BUFFER, m_vertices.size() * sizeof(engine::Vertex), m_vertices.data(), GL_STATIC_DRAW);
-
-    //GLsizei stride = sizeof(engine::Vertex);
-
-    //// --- Position (location = 0) ---
-    //glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)offsetof(engine::Vertex, position));
-    //glEnableVertexAttribArray(0);
-
-    //// --- Normal (location = 1) ---
-    //glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void*)offsetof(engine::Vertex, normal));
-    //glEnableVertexAttribArray(1);
-
-    //// --- TexCoords (location = 2) ---
-    //glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, (void*)offsetof(engine::Vertex, texCoords));
-    //glEnableVertexAttribArray(2);
-
-    //// --- Tangent (location = 3) ---
-    //glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, stride, (void*)offsetof(engine::Vertex, tangent));
-    //glEnableVertexAttribArray(3);
-
-    //// --- Bitangent (location = 4) ---
-    //glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, stride, (void*)offsetof(engine::Vertex, bitangent));
-    //glEnableVertexAttribArray(4);
-
-
-    //glPatchParameteri(GL_PATCH_VERTICES, TERRAIN_TESSELLATION_PATCH_COUNT);
-
-
-    //glBindVertexArray(0);
-    //glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 std::vector<engine::Vertex> engine::Terrain::generateVertices()

@@ -49,7 +49,7 @@ void engine::OpenGLPhongRenderer::setup(int width, int height, const std::shared
 	initFramebuffers(settings, width, height);
 
     // solid/wireframe polygons
-    RenderState::enableWireframe();
+    OpenGLHelper::enableWireframe();
 }
 
 void engine::OpenGLPhongRenderer::loop(int width, int height, std::shared_ptr<Camera>& camera, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::function<void()> updateUI, const std::string& hash)
@@ -107,7 +107,7 @@ void engine::OpenGLPhongRenderer::initCommonTextures()
     // hardcoded texture UV mapper just for test purpose and to keep Phong renderer very simple
     std::shared_ptr<Texture> texSample = TextureManager::loadTexture("textures/uv_mapper.jpg", TextureSlot::Diffuse, TextureFlag_InvertY);
     if (texSample)
-        if (std::shared_ptr<OpenGLTextureGPUResource> resource = std::dynamic_pointer_cast<OpenGLTextureGPUResource>(texSample->getGPUResource()))
+        if (std::shared_ptr<OpenGLTextureGPUResource> resource = std::static_pointer_cast<OpenGLTextureGPUResource>(texSample->getGPUResource()))
         {
             sampleTextureID = resource->textureID;
         }
@@ -143,7 +143,7 @@ void engine::OpenGLPhongRenderer::beginFrame(const SceneSettings& settings, int 
     glClearColor(backgroundColor.r, backgroundColor.g, backgroundColor.b, backgroundColor.a); // background color
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    RenderState::disableWireframe();
+    OpenGLHelper::disableWireframe();
 
     updateEditorPropertySettings(width, height);
 }

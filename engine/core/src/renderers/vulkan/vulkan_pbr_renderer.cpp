@@ -301,7 +301,7 @@ void engine::VulkanPbrRenderer::clean()
 {
     Renderer::clean();
 
-    logger.info("Cleaning up PBR renderer resources");
+    logger.info("Cleaning up Vulkan PBR renderer resources");
 }
 
 engine::VulkanPbrRenderer::~VulkanPbrRenderer()

@@ -15,14 +15,10 @@
 #include "../../../include/misc/colors.h"
 
 
-
-
-
-
 engine::OpenGLPhongRenderer::OpenGLPhongRenderer(GLFWwindow* window)
     : OpenGLRenderer(window, RenderMethod::Phong)
 {
-    logger.trace("PhongRenderer constructor called");
+    logger.trace("OpenGLPhongRenderer constructor called");
 }
 
 void engine::OpenGLPhongRenderer::setup(int width, int height, const std::shared_ptr<Camera>& camera, const std::vector<std::shared_ptr<Light>>& lights)
@@ -219,7 +215,7 @@ void engine::OpenGLPhongRenderer::clean()
 {
     Renderer::clean();
 
-    logger.info("Cleaning up Phong renderer resources");
+    logger.info("Cleaning up OpenGL Phong renderer resources");
     
     // delete shaders
     phongShader->clean();
@@ -227,5 +223,5 @@ void engine::OpenGLPhongRenderer::clean()
 
 engine::OpenGLPhongRenderer::~OpenGLPhongRenderer()
 {
-    logger.trace("PhongRenderer destructor called");
+    logger.trace("OpenGLPhongRenderer destructor called");
 }

@@ -18,7 +18,7 @@
 engine::OpenGLBlinnPhongRenderer::OpenGLBlinnPhongRenderer(GLFWwindow* window)
     : OpenGLRenderer(window, RenderMethod::BlinnPhong)
 {
-    logger.trace("BlinnPhongRenderer constructor called");
+    logger.trace("OpenGLBlinnPhongRenderer constructor called");
 }
 
 void engine::OpenGLBlinnPhongRenderer::setup(int width, int height, const std::shared_ptr<Camera>& camera, const std::vector<std::shared_ptr<Light>>& lights)
@@ -261,7 +261,7 @@ void engine::OpenGLBlinnPhongRenderer::beginFrame(const SceneSettings& settings,
     TextureManager::processLoadTexturesAsync();
     
     // bind to color framebuffer and draw scene as we normally would to color texture 
-    glBindFramebuffer(GL_FRAMEBUFFER, colorFramebuffer);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_colorFramebuffer);
     OpenGLHelper::enableDepthTest(); // enable depth testing (is disabled for rendering screen-space quad)
 
     renderBackground(settings); // Render your gradient or custom background
@@ -381,8 +381,8 @@ void engine::OpenGLBlinnPhongRenderer::renderShadowPass(int width, int height, c
 void engine::OpenGLBlinnPhongRenderer::resolveMSAA(int width, int height)
 {
     // Resolve MSAA to screen or another texture FBO
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, colorFramebuffer);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, resolveFBO);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, m_colorFramebuffer);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_resolveFBO);
     glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 
@@ -431,7 +431,7 @@ void engine::OpenGLBlinnPhongRenderer::clean()
 {
     Renderer::clean();
 
-    logger.info("Cleaning up BlinnPhong renderer resources");
+    logger.info("Cleaning up OpenGL BlinnPhong renderer resources");
     
     // delete shaders
     blinnPhongShader->clean();
@@ -447,5 +447,5 @@ void engine::OpenGLBlinnPhongRenderer::clean()
 
 engine::OpenGLBlinnPhongRenderer::~OpenGLBlinnPhongRenderer()
 {
-    logger.trace("BlinnPhongRenderer destructor called");
+    logger.trace("OpenGLBlinnPhongRenderer destructor called");
 }

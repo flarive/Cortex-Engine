@@ -2,6 +2,10 @@
 
 #include "renderer.h"
 
+#include "../backends/opengl/opengl_helper.h"
+
+#include "../shaders/opengl_shader.h"
+
 #include "../backends/opengl/opengl_mesh_gpu_resource.h"
 #include "../backends/opengl/opengl_particle_gpu_resource.h"
 #include "../backends/opengl/opengl_terrain_gpu_resource.h"
@@ -10,7 +14,7 @@
 
 #include "../backends/opengl/opengl_skybox_gpu_resource.h"
 
-#include "../textures/cubemap_texture_payload.h"
+
 
 namespace engine
 {
@@ -45,10 +49,74 @@ namespace engine
 		void uploadEditorTexture(Texture& texture) override;
 		std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapTexturePayload& payload) override;
 
+		void initColorFramebuffer(int width, int height) override;
 		
 
+		void computeDepthMapFramebuffer(GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowMapsTextureSize, std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update) override;
+		void computeColorFramebuffer(const SceneSettings& settings) override;
+		void computeHDRColorFramebuffer(int width, int height, const SceneSettings& settings);
+
+
+		void clean() override;
 
 	protected:
+
+		// renderbuffer object to render the main framebuffer
+		GLuint m_rbo{};
+
+		// main framebuffer
+		GLuint m_colorFramebuffer{};
+
+		// depth map framebuffer for shadow maps
+		GLuint m_depthMapFramebuffer{};
+
+		// texture ID that holds main framebuffer rendering
+		GLuint m_textureColorBuffer{};
+
+		// texture ID that holds depth map framebuffer
+		GLuint m_textureDepthMapBuffer{};
+
+		GLuint m_dummyCubeMapTexture = 0;
+
+		GLint m_prevPolyModes[2]{};
+
+		// HDR
+		GLuint m_resolveFBO{};
+
+
+
+
+		// bloom
+		GLuint m_bloomBrightTexture = 0;
+
+		GLuint m_pingPongFBO[2]{};
+		GLuint m_pingPongColorBuffer[2]{};
+
+		GLuint m_bloomFBO = 0;
+		GLuint m_finalBloomTexture = 0;
+
+
+		GLuint irradianceMap{};
+		GLuint prefilterMap{};
+		GLuint brdfLUTTexture{};
+		GLuint envCubemap{};
+
+		// for area lights
+		GLuint LTC1Map{};
+		GLuint LTC2Map{};
+
+		
+		void enableDepthTest(bool enable) override;
+		void enableStencilTest(bool enable) override;
+		void enableFaceCulling(bool enable) override;
+		void enableWireframeMode(bool enable) override;
+
+		void updateEditorPropertySettings(int width, int height) override;
+
+
+		void initDepthMapFramebuffer(GLsizei shadowSize) override;
+
+
 		void loadShaders() override;
 
 		std::string_view getUniformSamplerName(TextureSlot slot) const;
@@ -70,7 +138,40 @@ namespace engine
 		GLuint loadMTexture() override;
 		GLuint loadLUTTexture() override;
 
+
+		// renderCube() renders a 1x1 3D cube in NDC.
+		// -------------------------------------------------
+		unsigned int m_cubeVAO{};
+		unsigned int m_cubeVBO{};
+		void renderCube();
+
+
+		// renderQuad() renders a 1x1 XY quad in NDC
+		// -----------------------------------------
+		unsigned int m_quadVAO{};
+		unsigned int m_quadVBO{};
+		void renderQuad();
+
+		// renders (and builds at first invocation) a sphere
+		// -------------------------------------------------
+		unsigned int m_sphereVAO{};
+		GLsizei m_indexCount{};
+		void renderSphere();
+
+
+
 	private:
+		
+		void initColorFramebufferMSAA(int width, int height, const ubyte samples = 4) override;
+		void initHDRColorFramebufferMSAA(int width, int height, const ubyte samples = 4) override;
+
+		void initDummyCubeMap() override;
+		void initSpotLightDepthMapFramebuffer(GLsizei shadowSize) override;
+		void initPointLightDepthMapFramebuffer(GLsizei shadowSize) override;
+
+		void computeSpotLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<Light> light) override;
+		void computePointLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<engine::Light> light) override;
+		
 		void renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix) override;
 		void updateParticleSystemBuffers(ParticleSystem& particleSystem, const ParticleRenderData& renderData);
 	};

@@ -2,9 +2,9 @@
 
 #include "../app/scene_settings.h"
 
+#include "../singleton.h"
+
 #include "../shaders/shader.h"
-#include "../shaders/opengl_shader.h"
-#include "../shaders/vulkan_shader.h"
 #include "../lights/light.h"
 #include "../lights/point_light.h"
 #include "../lights/spot_light.h"
@@ -16,7 +16,7 @@
 #include "../primitives/terrain.h"
 #include "../misc/skybox.h"
 
-#include "../backends/opengl/opengl_helper.h"
+#include "../textures/cubemap_texture_payload.h"
 
 #include "../debug/debug_plane_grid.h"
 
@@ -79,9 +79,8 @@ namespace engine
 
 		void initFramebuffer(RenderMethod method, int width, int height, ubyte msaaSamples);
 
-		void initColorFramebuffer(int width, int height);
-		void initColorFramebufferMSAA(int width, int height, const ubyte samples = 4);
-		void initHDRColorFramebufferMSAA(int width, int height, const ubyte samples = 4);
+		virtual void initColorFramebuffer(int width, int height) = 0;
+		
 
 		virtual void setLightsCount(unsigned short pointLightCount, unsigned short dirLightCount, unsigned short spotLightCount, unsigned int areaLightCount) = 0;
 
@@ -114,9 +113,6 @@ namespace engine
 		virtual std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapTexturePayload& payload) = 0;
 
 
-		
-
-
 		virtual void clean() = 0;
 
 	protected:
@@ -128,64 +124,46 @@ namespace engine
 
 		std::vector<std::shared_ptr<Light>> m_lights{};
 
-		// renderbuffer object to render the main framebuffer
-		GLuint rbo{};
-
-		// main framebuffer
-		GLuint colorFramebuffer{};
-
-		// depth map framebuffer for shadow maps
-		GLuint depthMapFramebuffer{};
-
-		// texture ID that holds main framebuffer rendering
-		GLuint textureColorBuffer{};
-
-		// texture ID that holds depth map framebuffer
-		GLuint textureDepthMapBuffer{};
-
-		GLuint m_dummyCubeMapTexture = 0;
 		
-		GLint m_prevPolyModes[2]{};
 
 		// internal shaders (not accessible)
 		// PBR
-		std::unique_ptr<Shader> equirectangularToCubemapShader{};
-		std::unique_ptr<Shader> irradianceShader{};
-		std::unique_ptr<Shader> prefilterShader{};
-		std::unique_ptr<Shader> brdfShader{};
+		std::unique_ptr<Shader> m_equirectangularToCubemapShader{};
+		std::unique_ptr<Shader> m_irradianceShader{};
+		std::unique_ptr<Shader> m_prefilterShader{};
+		std::unique_ptr<Shader> m_brdfShader{};
 
-		std::unique_ptr<Shader> outlineColorShader{};
+		std::unique_ptr<Shader> m_outlineColorShader{};
 
 		// bloom
-		std::unique_ptr<Shader> bloomBrightExtractionShader{};
-		std::unique_ptr<Shader> bloomBlurShader{};
-		std::unique_ptr<Shader> bloomFinalShader{};
+		std::unique_ptr<Shader> m_bloomBrightExtractionShader{};
+		std::unique_ptr<Shader> m_bloomBlurShader{};
+		std::unique_ptr<Shader> m_bloomFinalShader{};
 
 		
 
-		// HDR
-		unsigned int resolveFBO{};
 
 
 
-		// bloom
-		GLuint m_bloomBrightTexture = 0;
 
-		GLuint m_pingPongFBO[2]{};
-		GLuint m_pingPongColorBuffer[2]{};
+		//// bloom
+		//GLuint m_bloomBrightTexture = 0;
 
-		GLuint m_bloomFBO = 0;
-		GLuint m_finalBloomTexture = 0;
+		//GLuint m_pingPongFBO[2]{};
+		//GLuint m_pingPongColorBuffer[2]{};
+
+		//GLuint m_bloomFBO = 0;
+		//GLuint m_finalBloomTexture = 0;
 
 
-		unsigned int irradianceMap{};
-		unsigned int prefilterMap{};
-		unsigned int brdfLUTTexture{};
-		unsigned int envCubemap{};
+		//GLuint irradianceMap{};
+		//GLuint prefilterMap{};
+		//GLuint brdfLUTTexture{};
+		//GLuint envCubemap{};
 
-		// for area lights
-		unsigned int LTC1Map{};
-		unsigned int LTC2Map{};
+		//// for area lights
+		//GLuint LTC1Map{};
+		//GLuint LTC2Map{};
 
 		
 
@@ -196,6 +174,9 @@ namespace engine
 
 		DebugPlaneGrid m_debugPlaneGrid{};
 
+
+		bool m_supportTessellation{ false };
+
 		virtual void initRenderStates(const SceneSettings& settings) = 0;
 		virtual void loadShaders() = 0;
 		virtual void initFramebuffers(const SceneSettings& settings, int width, int height) = 0;
@@ -204,13 +185,14 @@ namespace engine
 		virtual void setupBackgroundShaderBindings() = 0;
 
 
-		void enableDepthTest(bool enable);
-		void enableStencilTest(bool enable);
-		void enableFaceCulling(bool enable);
-		
+		virtual void enableDepthTest(bool enable) = 0;
+		virtual void enableStencilTest(bool enable) = 0;
+		virtual void enableFaceCulling(bool enable) = 0;
+		virtual void enableWireframeMode(bool enable) = 0;
 
-		void initDepthMapFramebuffer(GLsizei shadowSize);
-		void computeDepthMapFramebuffer(GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowMapsTextureSize, std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update);
+
+		virtual void initDepthMapFramebuffer(GLsizei shadowSize) = 0;
+		virtual void computeDepthMapFramebuffer(GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowMapsTextureSize, std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update) = 0;
 
 
 
@@ -218,10 +200,10 @@ namespace engine
 		void initDebugPlaneGrid();
 		void renderDebugPlaneGrid(const glm::mat4& projection, const glm::mat4& view);
 
-		void computeColorFramebuffer(const SceneSettings& settings);
-		void computeHDRColorFramebuffer(int width, int height, const SceneSettings& settings);
+		virtual void computeColorFramebuffer(const SceneSettings& settings) = 0; //aaaaa
+		virtual void computeHDRColorFramebuffer(int width, int height, const SceneSettings& settings) = 0; //aaa
 
-		void updateEditorPropertySettings(int width, int height);
+		virtual void updateEditorPropertySettings(int width, int height) = 0;
 
 		bool supportTessellation() const { return m_supportTessellation; }
 
@@ -240,32 +222,14 @@ namespace engine
 		virtual std::shared_ptr<TextureGPUResource> uploadTexture(const TextureData& textureData) = 0;
 		virtual std::shared_ptr<TextureGPUResource> uploadHDRTexture(const HDRTextureData& textureData) = 0;
 
-		// renderCube() renders a 1x1 3D cube in NDC.
-		// -------------------------------------------------
-		unsigned int m_cubeVAO{};
-		unsigned int m_cubeVBO{};
-		void renderCube();
-
-
-		// renderQuad() renders a 1x1 XY quad in NDC
-		// -----------------------------------------
-		unsigned int m_quadVAO{};
-		unsigned int m_quadVBO{};
-		void renderQuad();
-
-		// renders (and builds at first invocation) a sphere
-		// -------------------------------------------------
-		unsigned int m_sphereVAO{};
-		GLsizei m_indexCount{};
-		void renderSphere();
 
 
 		// base
-		unsigned int U_BG_ENV = 5;
-		unsigned int U_SHADOW_MAP = 1; // spot lights & dir lights
-		unsigned int U_SHADOW_MAP_CUBE = 2; // point lights
-		unsigned int U_LTC1 = 3; // area lights
-		unsigned int U_LTC2 = 4; // area lights
+		GLuint U_BG_ENV = 5;
+		GLuint U_SHADOW_MAP = 1; // spot lights & dir lights
+		GLuint U_SHADOW_MAP_CUBE = 2; // point lights
+		GLuint U_LTC1 = 3; // area lights
+		GLuint U_LTC2 = 4; // area lights
 
 
 		// BlinnPhong
@@ -276,9 +240,9 @@ namespace engine
 		// PBR
 		// Renderer-reserved units (example, but validate against GL_MAX_TEXTURE_IMAGE_UNITS):
 		
-		unsigned int U_IRR = 7;
-		unsigned int U_PREF = 8;
-		unsigned int U_BRDF = 9;
+		GLuint U_IRR = 7;
+		GLuint U_PREF = 8;
+		GLuint U_BRDF = 9;
 
 
 
@@ -288,17 +252,17 @@ namespace engine
 
 
 	private:
-		bool m_supportTessellation{ false };
+		virtual void initDummyCubeMap() = 0;
 
-		void initDummyCubeMap();
+		virtual void initColorFramebufferMSAA(int width, int height, const ubyte samples) = 0;
+		virtual void initHDRColorFramebufferMSAA(int width, int height, const ubyte samples) = 0;
 
-		void initSpotLightDepthMapFramebuffer(GLsizei shadowSize); // for point light
-		void initPointLightDepthMapFramebuffer(GLsizei shadowSize); // for omni light
+		virtual void initSpotLightDepthMapFramebuffer(GLsizei shadowSize) = 0; // for point light
+		virtual void initPointLightDepthMapFramebuffer(GLsizei shadowSize) = 0; // for omni light
 
-		void computeSpotLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<Light> light);
-		void computePointLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<engine::Light> light);
+		virtual void computeSpotLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<Light> light) = 0;
+		virtual void computePointLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<engine::Light> light) = 0;
 
 		virtual void renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix) = 0;
-
 	};
 }

@@ -18,7 +18,7 @@
 engine::OpenGLPbrRenderer::OpenGLPbrRenderer(GLFWwindow* window)
     : OpenGLRenderer(window, RenderMethod::PBR)
 {
-    logger.trace("PbrRenderer constructor called");
+    logger.trace("OpenGLPbrRenderer constructor called");
 }
 
 /// <summary>
@@ -133,11 +133,11 @@ void engine::OpenGLPbrRenderer::extractBloomBrightPass(float bloomThreshold)
 
     OpenGLHelper::disableDepthTest();
 
-    bloomBrightExtractionShader->use();
-	bloomBrightExtractionShader->setFloat("bloomThreshold", bloomThreshold); // or 2.0f, depending on your scene's brightness
+    m_bloomBrightExtractionShader->use();
+    m_bloomBrightExtractionShader->setFloat("bloomThreshold", bloomThreshold); // or 2.0f, depending on your scene's brightness
 
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, textureColorBuffer);
+    glBindTexture(GL_TEXTURE_2D, m_textureColorBuffer);
 
     renderQuad();
 
@@ -157,8 +157,8 @@ void engine::OpenGLPbrRenderer::blurBloomTexture(ubyte bloomBlurPasses)
 
         OpenGLHelper::disableDepthTest();
 
-        bloomBlurShader->use();
-        bloomBlurShader->setBool("horizontal", horizontal);
+        m_bloomBlurShader->use();
+        m_bloomBlurShader->setBool("horizontal", horizontal);
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, firstIteration ? m_bloomBrightTexture : m_pingPongColorBuffer[!horizontal]);
@@ -202,17 +202,17 @@ void engine::OpenGLPbrRenderer::loadShaders()
     pbrShaderTessellation = std::make_unique<OpenGLShader>("pbrTessellation");
     pbrShaderTessellation->init("shaders/renderer/pbr/pbr.vert", "shaders/renderer/shared/height.tcs", "shaders/renderer/shared/height.tes", nullptr, "shaders/renderer/pbr/pbr.frag");
 
-    equirectangularToCubemapShader = std::make_unique<OpenGLShader>("equirectangularToCubemapShader");
-    equirectangularToCubemapShader->init("shaders/renderer/pbr/pbr_cubemap.vert", "shaders/renderer/pbr/equirectangular_to_cubemap.frag");
+    m_equirectangularToCubemapShader = std::make_unique<OpenGLShader>("equirectangularToCubemapShader");
+    m_equirectangularToCubemapShader->init("shaders/renderer/pbr/pbr_cubemap.vert", "shaders/renderer/pbr/equirectangular_to_cubemap.frag");
     
-    irradianceShader = std::make_unique<OpenGLShader>("irradianceShader");
-    irradianceShader->init("shaders/renderer/pbr/pbr_cubemap.vert", "shaders/renderer/pbr/irradiance_convolution.frag");
+    m_irradianceShader = std::make_unique<OpenGLShader>("irradianceShader");
+    m_irradianceShader->init("shaders/renderer/pbr/pbr_cubemap.vert", "shaders/renderer/pbr/irradiance_convolution.frag");
     
-    prefilterShader = std::make_unique<OpenGLShader>("prefilterShader");
-    prefilterShader->init("shaders/renderer/pbr/pbr_cubemap.vert", "shaders/renderer/pbr/prefilter.frag");
+    m_prefilterShader = std::make_unique<OpenGLShader>("prefilterShader");
+    m_prefilterShader->init("shaders/renderer/pbr/pbr_cubemap.vert", "shaders/renderer/pbr/prefilter.frag");
     
-    brdfShader = std::make_unique<OpenGLShader>("brdfShader");
-    brdfShader->init("shaders/renderer/pbr/brdf.vert", "shaders/renderer/pbr/brdf.frag");
+    m_brdfShader = std::make_unique<OpenGLShader>("brdfShader");
+    m_brdfShader->init("shaders/renderer/pbr/brdf.vert", "shaders/renderer/pbr/brdf.frag");
 
     // HDR skybox shader
     backgroundShader = std::make_unique<OpenGLShader>("background");
@@ -368,9 +368,9 @@ void engine::OpenGLPbrRenderer::generateEnvironmentMap(const SceneSettings& sett
 
     // pbr: convert HDR equirectangular environment map to cubemap equivalent
     // ----------------------------------------------------------------------
-    equirectangularToCubemapShader->use();
-    equirectangularToCubemapShader->setInt("equirectangularMap", 0);
-    equirectangularToCubemapShader->setMat4("projection", m_captureProjection);
+    m_equirectangularToCubemapShader->use();
+    m_equirectangularToCubemapShader->setInt("equirectangularMap", 0);
+    m_equirectangularToCubemapShader->setMat4("projection", m_captureProjection);
     glActiveTexture(GL_TEXTURE0 + 0);
     glBindTexture(GL_TEXTURE_2D, hdrTextureID);
 
@@ -379,7 +379,7 @@ void engine::OpenGLPbrRenderer::generateEnvironmentMap(const SceneSettings& sett
 
     for (unsigned int i = 0; i < 6; ++i)
     {
-        equirectangularToCubemapShader->setMat4("view", m_captureViews[i]);
+        m_equirectangularToCubemapShader->setMat4("view", m_captureViews[i]);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, envCubemap, 0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         renderCube();
@@ -420,9 +420,9 @@ void engine::OpenGLPbrRenderer::generateIrradianceMap()
 
     // pbr: solve diffuse integral by convolution to create an irradiance (cube)map.
     // -----------------------------------------------------------------------------
-    irradianceShader->use();
-    irradianceShader->setInt("environmentMap", 0);
-    irradianceShader->setMat4("projection", m_captureProjection);
+    m_irradianceShader->use();
+    m_irradianceShader->setInt("environmentMap", 0);
+    m_irradianceShader->setMat4("projection", m_captureProjection);
     glActiveTexture(GL_TEXTURE0 + 0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, envCubemap);
 
@@ -430,7 +430,7 @@ void engine::OpenGLPbrRenderer::generateIrradianceMap()
     glBindFramebuffer(GL_FRAMEBUFFER, captureFBO);
     for (unsigned int i = 0; i < 6; ++i)
     {
-        irradianceShader->setMat4("view", m_captureViews[i]);
+        m_irradianceShader->setMat4("view", m_captureViews[i]);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, irradianceMap, 0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         renderCube();
@@ -464,9 +464,9 @@ void engine::OpenGLPbrRenderer::generatePrefilterMap()
 
     // pbr: run a quasi monte-carlo simulation on the environment lighting to create a prefilter (cube)map.
     // ----------------------------------------------------------------------------------------------------
-    prefilterShader->use();
-    prefilterShader->setInt("environmentMap", 0);
-    prefilterShader->setMat4("projection", m_captureProjection);
+    m_prefilterShader->use();
+    m_prefilterShader->setInt("environmentMap", 0);
+    m_prefilterShader->setMat4("projection", m_captureProjection);
     glActiveTexture(GL_TEXTURE0 + 0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, envCubemap);
 
@@ -482,10 +482,10 @@ void engine::OpenGLPbrRenderer::generatePrefilterMap()
         glViewport(0, 0, mipWidth, mipHeight);
 
         float roughness = (float)mip / (float)(maxMipLevels - 1);
-        prefilterShader->setFloat("roughness", roughness);
+        m_prefilterShader->setFloat("roughness", roughness);
         for (unsigned int i = 0; i < 6; ++i)
         {
-            prefilterShader->setMat4("view", m_captureViews[i]);
+            m_prefilterShader->setMat4("view", m_captureViews[i]);
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, prefilterMap, mip);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
             renderCube();
@@ -523,7 +523,7 @@ void engine::OpenGLPbrRenderer::generateBRDFLUT(int vsize)
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, brdfLUTTexture, 0);
 
     glViewport(0, 0, vsize, vsize);
-    brdfShader->use();
+    m_brdfShader->use();
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     renderQuad();
 
@@ -545,7 +545,7 @@ void engine::OpenGLPbrRenderer::beginFrame(const SceneSettings& settings, int wi
     TextureManager::processLoadTexturesAsync();
 
     // Bind HDR/MSAA color framebuffer
-    glBindFramebuffer(GL_FRAMEBUFFER, colorFramebuffer);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_colorFramebuffer);
     OpenGLHelper::enableDepthTest();
     OpenGLHelper::enableStencilTest();
 
@@ -650,9 +650,9 @@ void engine::OpenGLPbrRenderer::renderShadowPass(int width, int height, const en
 void engine::OpenGLPbrRenderer::resolveMSAA(int width, int height)
 {
     // Resolve MSAA to screen or another texture FBO
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, colorFramebuffer);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, m_colorFramebuffer);
     //glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0); // Default framebuffer (screen)
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, resolveFBO);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_resolveFBO);
     glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 
@@ -763,11 +763,11 @@ void engine::OpenGLPbrRenderer::initBloomBuffers(int width, int height)
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    bloomBrightExtractionShader->use();
-    bloomBrightExtractionShader->setInt("screenTexture", 0);
+    m_bloomBrightExtractionShader->use();
+    m_bloomBrightExtractionShader->setInt("screenTexture", 0);
 
-    bloomBlurShader->use();
-    bloomBlurShader->setInt("image", 0);
+    m_bloomBlurShader->use();
+    m_bloomBlurShader->setInt("image", 0);
 }
 
 std::unique_ptr<engine::Shader>& engine::OpenGLPbrRenderer::getShader()
@@ -779,7 +779,7 @@ void engine::OpenGLPbrRenderer::clean()
 {
 	Renderer::clean();
 
-    logger.info("Cleaning up PBR renderer resources");
+    logger.info("Cleaning up OpenGL PBR renderer resources");
     
     // delete shaders
     pbrShader->clean();
@@ -800,5 +800,5 @@ void engine::OpenGLPbrRenderer::clean()
 
 engine::OpenGLPbrRenderer::~OpenGLPbrRenderer()
 {
-    logger.trace("PbrRenderer destructor called");
+    logger.trace("OpenGLPbrRenderer destructor called");
 }

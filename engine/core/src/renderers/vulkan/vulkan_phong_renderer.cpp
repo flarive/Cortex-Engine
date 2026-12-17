@@ -198,7 +198,7 @@ void engine::VulkanPhongRenderer::clean()
 {
     Renderer::clean();
 
-    logger.info("Cleaning up Phong renderer resources");
+    logger.info("Cleaning up Vulkan Phong renderer resources");
 }
 
 engine::VulkanPhongRenderer::~VulkanPhongRenderer()

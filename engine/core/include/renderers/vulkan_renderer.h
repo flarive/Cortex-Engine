@@ -2,6 +2,7 @@
 
 #include "renderer.h"
 
+#include "../shaders/vulkan_shader.h"
 
 #include "../backends/vulkan/vulkan_texture_gpu_resource.h"
 
@@ -36,7 +37,28 @@ namespace engine
 		void uploadEditorTexture(Texture& texture) override;
 		std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapTexturePayload& payload) override;
 
+
+		void initColorFramebuffer(int width, int height) override;
+
+
+		void computeDepthMapFramebuffer(GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowMapsTextureSize, std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update) override;
+		void computeColorFramebuffer(const SceneSettings& settings) override;
+		void computeHDRColorFramebuffer(int width, int height, const SceneSettings& settings);
+
+
+		void clean() override;
+
 	protected:
+
+		void enableDepthTest(bool enable) override;
+		void enableStencilTest(bool enable) override;
+		void enableFaceCulling(bool enable) override;
+		void enableWireframeMode(bool enable) override;
+		
+		void updateEditorPropertySettings(int width, int height) override;
+
+		void initDepthMapFramebuffer(GLsizei shadowSize) override;
+		
 		void loadShaders() override;
 
 		bool bindShaderTextures(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, const std::string& meshName, int baseUnit = Material::MATERIAL_BASE_UNIT, bool resetHasTextures = true) override;
@@ -50,6 +72,17 @@ namespace engine
 
 
 	private:
+		
+		void initColorFramebufferMSAA(int width, int height, const ubyte samples = 4) override;
+		void initHDRColorFramebufferMSAA(int width, int height, const ubyte samples = 4) override;
+
+		void initDummyCubeMap() override;
+		void initSpotLightDepthMapFramebuffer(GLsizei shadowSize) override;
+		void initPointLightDepthMapFramebuffer(GLsizei shadowSize) override;
+
+		void computeSpotLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<Light> light) override;
+		void computePointLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<engine::Light> light) override;
+
 		void renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix) override;
 	};
 }

@@ -65,8 +65,6 @@ void engine::BlinnPhongMaterial::loadTexturesAsync(TextureFlags flags, std::func
             if (!texture)
                 return;
 
-            logger.info("Material {} received texture {}", (void*)this, texture->getPath());
-
             addTexture(texture);
 
             m_allTexturesLoaded = checkAllTexturesLoaded();

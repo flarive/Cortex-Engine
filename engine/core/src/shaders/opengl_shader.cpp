@@ -16,8 +16,7 @@
 
 
 engine::OpenGLShader::OpenGLShader(const std::string& name) : Shader(name)
-{
-}
+{}
 
 
 /// <summary>
@@ -43,7 +42,7 @@ void engine::OpenGLShader::init(const char* vertexPath, const char* fragmentPath
 
     vertexCode = injectOpenGLDefine(vertexCode);
     fragmentCode = injectOpenGLDefine(fragmentCode);
-    
+
     const char* vShaderCode = vertexCode.c_str();
     const char* fShaderCode = fragmentCode.c_str();
 
@@ -81,43 +80,21 @@ void engine::OpenGLShader::init(const char* vertexPath, const char* fragmentPath
 /// </summary>
 void engine::OpenGLShader::init(const char* vertexPath, const char* geometryPath, const char* fragmentPath)
 {
-    // 1. retrieve the vertex/fragment source code from filePath
+    // 1. retrieve shader source code from files
     std::string vertexCode{};
     std::string fragmentCode{};
     std::string geometryCode{};
-    std::ifstream vShaderFile{};
-    std::ifstream fShaderFile{};
-    std::ifstream gShaderFile{};
-    // ensure ifstream objects can throw exceptions:
-    vShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-    fShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-    gShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
 
     try
     {
-        // open files
-        vShaderFile.open(vertexPath);
-        fShaderFile.open(fragmentPath);
-        gShaderFile.open(geometryPath);
-        std::stringstream vShaderStream, fShaderStream, gShaderStream;
-        // read file's buffer contents into streams
-        vShaderStream << vShaderFile.rdbuf();
-        fShaderStream << fShaderFile.rdbuf();
-        gShaderStream << gShaderFile.rdbuf();
-        // close file handlers
-        vShaderFile.close();
-        fShaderFile.close();
-        gShaderFile.close();
-        // convert stream into string
-        vertexCode = vShaderStream.str();
-        fragmentCode = fShaderStream.str();
-        geometryCode = gShaderStream.str();
+        vertexCode = readTextFile(vertexPath);
+        fragmentCode = readTextFile(fragmentPath);
+        geometryCode = readTextFile(geometryPath);
     }
-    catch (std::ifstream::failure& e)
+    catch (const std::exception& e)
     {
-        const char* error = e.what();
-        logger.error("Shader {} FILE_NOT_SUCCESSFULLY_READ: {}", m_name, error);
-        throw std::runtime_error("Shader file read failed");
+        logger.error("Shader {}: {}", m_name, e.what());
+        throw;
     }
 
     vertexCode = injectOpenGLDefine(vertexCode);
@@ -127,24 +104,31 @@ void engine::OpenGLShader::init(const char* vertexPath, const char* geometryPath
     const char* vShaderCode = vertexCode.c_str();
     const char* fShaderCode = fragmentCode.c_str();
     const char* gShaderCode = geometryCode.c_str();
+
     // 2. compile shaders
-    GLuint vertex, fragment, geometry;
-    // vertex shader
+    GLuint vertex{};
+    GLuint fragment{};
+    GLuint geometry{};
+
+    // Vertex shader
     vertex = glCreateShader(GL_VERTEX_SHADER);
-    glShaderSource(vertex, 1, &vShaderCode, NULL);
+    glShaderSource(vertex, 1, &vShaderCode, nullptr);
     glCompileShader(vertex);
     checkCompileErrors(vertex, "VERTEX");
-    // fragment Shader
+
+    // Fragment shader
     fragment = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fragment, 1, &fShaderCode, NULL);
+    glShaderSource(fragment, 1, &fShaderCode, nullptr);
     glCompileShader(fragment);
     checkCompileErrors(fragment, "FRAGMENT");
-    // geometry Shader
+
+    // Geometry shader
     geometry = glCreateShader(GL_GEOMETRY_SHADER);
-    glShaderSource(geometry, 1, &gShaderCode, NULL);
+    glShaderSource(geometry, 1, &gShaderCode, nullptr);
     glCompileShader(geometry);
     checkCompileErrors(geometry, "GEOMETRY");
-    // shader Program
+
+    // Shader program
     m_ID = glCreateProgram();
     glAttachShader(m_ID, vertex);
     glAttachShader(m_ID, fragment);
@@ -154,13 +138,17 @@ void engine::OpenGLShader::init(const char* vertexPath, const char* geometryPath
 
     m_initialized = true;
 
-    logger.info("Shader program compiled and linked: {} (ID: {})", m_name, m_ID);
+    logger.info(
+        "Shader program compiled and linked: {} (ID: {})",
+        m_name,
+        m_ID);
 
-    // delete the shaders as they're linked into our program now and no longer necessary
+    // Delete shaders after linking
     glDeleteShader(vertex);
     glDeleteShader(fragment);
     glDeleteShader(geometry);
 }
+
 
 /// <summary>
 /// OpenGL pipeline with tessellation
@@ -168,129 +156,142 @@ void engine::OpenGLShader::init(const char* vertexPath, const char* geometryPath
 /// </summary>
 void engine::OpenGLShader::init(const char* vertexPath, const char* tessControlPath, const char* tessEvalPath, const char* geometryPath, const char* fragmentPath)
 {
-    // 1. retrieve the vertex/fragment source code from filePath
-    std::string vertexCode;
-    std::string fragmentCode;
-    std::string geometryCode;
-    std::string tessControlCode;
-    std::string tessEvalCode;
-    std::ifstream vShaderFile;
-    std::ifstream fShaderFile;
-    std::ifstream gShaderFile;
-    std::ifstream tcShaderFile;
-    std::ifstream teShaderFile;
-    // ensure ifstream objects can throw exceptions:
-    vShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-    fShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-    gShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-    tcShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-    teShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
+    // 1. retrieve shader source code from files
+    std::string vertexCode{};
+    std::string fragmentCode{};
+    std::string geometryCode{};
+    std::string tessControlCode{};
+    std::string tessEvalCode{};
+
     try
     {
-        // open files
-        vShaderFile.open(vertexPath);
-        fShaderFile.open(fragmentPath);
-        std::stringstream vShaderStream, fShaderStream;
-        // read file's buffer contents into streams
-        vShaderStream << vShaderFile.rdbuf();
-        fShaderStream << fShaderFile.rdbuf();
-        // close file handlers
-        vShaderFile.close();
-        fShaderFile.close();
-        // convert stream into string
-        vertexCode = vShaderStream.str();
-        fragmentCode = fShaderStream.str();
-        // if geometry shader path is present, also load a geometry shader
-        if (geometryPath != nullptr)
+        vertexCode = readTextFile(vertexPath);
+        fragmentCode = readTextFile(fragmentPath);
+
+        if (geometryPath)
         {
-            gShaderFile.open(geometryPath);
-            std::stringstream gShaderStream;
-            gShaderStream << gShaderFile.rdbuf();
-            gShaderFile.close();
-            geometryCode = gShaderStream.str();
+            geometryCode = readTextFile(geometryPath);
         }
-        if (tessControlPath != nullptr) {
-            tcShaderFile.open(tessControlPath);
-            std::stringstream tcShaderStream;
-            tcShaderStream << tcShaderFile.rdbuf();
-            tcShaderFile.close();
-            tessControlCode = tcShaderStream.str();
+
+        if (tessControlPath)
+        {
+            tessControlCode = readTextFile(tessControlPath);
         }
-        if (tessEvalPath != nullptr) {
-            teShaderFile.open(tessEvalPath);
-            std::stringstream teShaderStream;
-            teShaderStream << teShaderFile.rdbuf();
-            teShaderFile.close();
-            tessEvalCode = teShaderStream.str();
+
+        if (tessEvalPath)
+        {
+            tessEvalCode = readTextFile(tessEvalPath);
         }
     }
-    catch (std::ifstream::failure& e)
+    catch (const std::exception& e)
     {
-        const char* error = e.what();
-        logger.error("Shader {} FILE_NOT_SUCCESSFULLY_READ: {}", m_name, error);
-        throw std::runtime_error("Shader file read failed");
+        logger.error("Shader {}: {}", m_name, e.what());
+        throw;
+    }
+
+    const bool hasTessControl = tessControlPath != nullptr;
+    const bool hasTessEval = tessEvalPath != nullptr;
+
+    if (hasTessControl != hasTessEval)
+    {
+        throw std::runtime_error(
+            "Both tessellation control and tessellation evaluation shaders must be provided.");
     }
 
     vertexCode = injectOpenGLDefine(vertexCode);
     fragmentCode = injectOpenGLDefine(fragmentCode);
-    geometryCode = injectOpenGLDefine(geometryCode);
-    tessControlCode = injectOpenGLDefine(tessControlCode);
-    tessEvalCode = injectOpenGLDefine(tessEvalCode);
+
+    if (!geometryCode.empty())
+    {
+        geometryCode = injectOpenGLDefine(geometryCode);
+    }
+
+    if (!tessControlCode.empty())
+    {
+        tessControlCode = injectOpenGLDefine(tessControlCode);
+    }
+
+    if (!tessEvalCode.empty())
+    {
+        tessEvalCode = injectOpenGLDefine(tessEvalCode);
+    }
 
     const char* vShaderCode = vertexCode.c_str();
     const char* fShaderCode = fragmentCode.c_str();
-    // 2. compile shaders
-    GLuint vertex, fragment;
-    // vertex shader
+
+    GLuint vertex{};
+    GLuint fragment{};
+    GLuint geometry{};
+    GLuint tessControl{};
+    GLuint tessEval{};
+
+    // Vertex shader
     vertex = glCreateShader(GL_VERTEX_SHADER);
-    glShaderSource(vertex, 1, &vShaderCode, NULL);
+    glShaderSource(vertex, 1, &vShaderCode, nullptr);
     glCompileShader(vertex);
     checkCompileErrors(vertex, "VERTEX");
-    // if geometry shader is given, compile geometry shader
-    unsigned int geometry;
-    if (geometryPath != nullptr)
-    {
-        const char* gShaderCode = geometryCode.c_str();
-        geometry = glCreateShader(GL_GEOMETRY_SHADER);
-        glShaderSource(geometry, 1, &gShaderCode, NULL);
-        glCompileShader(geometry);
-        checkCompileErrors(geometry, "GEOMETRY");
-    }
-    // if tessellation shader is given, compile tessellation shader
-    unsigned int tessControl;
-    if (tessControlPath != nullptr)
+
+    // Tessellation Control Shader
+    if (hasTessControl)
     {
         const char* tcShaderCode = tessControlCode.c_str();
+
         tessControl = glCreateShader(GL_TESS_CONTROL_SHADER);
-        glShaderSource(tessControl, 1, &tcShaderCode, NULL);
+        glShaderSource(tessControl, 1, &tcShaderCode, nullptr);
         glCompileShader(tessControl);
         checkCompileErrors(tessControl, "TESS_CONTROL");
     }
-    unsigned int tessEval;
-    if (tessEvalPath != nullptr)
+
+    // Tessellation Evaluation Shader
+    if (hasTessEval)
     {
         const char* teShaderCode = tessEvalCode.c_str();
+
         tessEval = glCreateShader(GL_TESS_EVALUATION_SHADER);
-        glShaderSource(tessEval, 1, &teShaderCode, NULL);
+        glShaderSource(tessEval, 1, &teShaderCode, nullptr);
         glCompileShader(tessEval);
         checkCompileErrors(tessEval, "TESS_EVALUATION");
     }
-    // fragment Shader
+
+    // Geometry Shader
+    if (geometryPath)
+    {
+        const char* gShaderCode = geometryCode.c_str();
+
+        geometry = glCreateShader(GL_GEOMETRY_SHADER);
+        glShaderSource(geometry, 1, &gShaderCode, nullptr);
+        glCompileShader(geometry);
+        checkCompileErrors(geometry, "GEOMETRY");
+    }
+
+    // Fragment Shader
     fragment = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fragment, 1, &fShaderCode, NULL);
+    glShaderSource(fragment, 1, &fShaderCode, nullptr);
     glCompileShader(fragment);
     checkCompileErrors(fragment, "FRAGMENT");
 
-    // shader Program
+    // Shader Program
     m_ID = glCreateProgram();
+
     glAttachShader(m_ID, vertex);
-    if (tessControlPath != nullptr)
+
+    if (hasTessControl)
+    {
         glAttachShader(m_ID, tessControl);
-    if (tessEvalPath != nullptr)
+    }
+
+    if (hasTessEval)
+    {
         glAttachShader(m_ID, tessEval);
-    if (geometryPath != nullptr)
+    }
+
+    if (geometryPath)
+    {
         glAttachShader(m_ID, geometry);
+    }
+
     glAttachShader(m_ID, fragment);
+
     glLinkProgram(m_ID);
     checkCompileErrors(m_ID, "PROGRAM");
 
@@ -298,16 +299,29 @@ void engine::OpenGLShader::init(const char* vertexPath, const char* tessControlP
 
     logger.info("Shader program compiled and linked: {} (ID: {})", m_name, m_ID);
 
-    // delete the shaders as they're linked into our program now and no longer necessary
+    // Delete shaders after linking
     glDeleteShader(vertex);
-    if (tessControlPath != nullptr)
+
+    if (hasTessControl)
+    {
         glDeleteShader(tessControl);
-    if (tessEvalPath != nullptr)
+    }
+
+    if (hasTessEval)
+    {
         glDeleteShader(tessEval);
-    if (geometryPath != nullptr)
+    }
+
+    if (geometryPath)
+    {
         glDeleteShader(geometry);
+    }
+
     glDeleteShader(fragment);
 }
+
+
+
 
 bool engine::OpenGLShader::isValid() const
 {
@@ -651,12 +665,12 @@ void engine::OpenGLShader::getActiveUniformsList(const std::string& uniformName)
 
 std::string engine::OpenGLShader::readTextFile(const std::string& path)
 {
- //   auto absFullPath = engine::FileSystemManager::getFullPath(path);
-	//if (!std::filesystem::exists(absFullPath))
-	//{
-	//	throw std::runtime_error(std::format("File does not exist: {}", path));
-	//}
-    
+    //   auto absFullPath = engine::FileSystemManager::getFullPath(path);
+       //if (!std::filesystem::exists(absFullPath))
+       //{
+       //	throw std::runtime_error(std::format("File does not exist: {}", path));
+       //}
+
     std::ifstream file(path, std::ios::binary);
 
     if (!file)

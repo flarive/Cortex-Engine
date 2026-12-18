@@ -137,7 +137,7 @@ bool engine::OpenGLRenderer::bindShaderTextures(std::unique_ptr<Shader>& shader,
         }
 
         // If no texture, mark false and continue (don’t change unit).
-        if (resource->textureID == 0)
+        if (resource->getTextureID() == 0)
         {
             shader->setBool(hasMapName, false);
             continue;
@@ -153,7 +153,7 @@ bool engine::OpenGLRenderer::bindShaderTextures(std::unique_ptr<Shader>& shader,
         }
 
         glActiveTexture(GL_TEXTURE0 + unit);
-        glBindTexture(GL_TEXTURE_2D, resource->textureID);
+        glBindTexture(GL_TEXTURE_2D, resource->getTextureID());
 
         //logger.info("Bind mesh {} texture id {} '{}' type {} to unit {}", meshName, resource->textureID, tex->getPath(), static_cast<int>(tex->getType()), unit);
 
@@ -193,7 +193,7 @@ void engine::OpenGLRenderer::unbindShaderTextures(const std::vector<std::shared_
         if (!resource)
             return;
 
-        if (resource->textureID == 0)
+        if (resource->getTextureID() == 0)
             continue;
 
         glActiveTexture(GL_TEXTURE0 + unit);
@@ -692,9 +692,9 @@ void engine::OpenGLRenderer::renderTerrain(Terrain& primitive, std::unique_ptr<S
             return;
 
 
-        if (heightTexture && heightTextureResource->textureID > 0)
+        if (heightTexture && heightTextureResource->getTextureID() > 0)
         {
-            shader->setInt("materialHeight.texture_height", heightTextureResource->textureID);
+            shader->setInt("materialHeight.texture_height", heightTextureResource->getTextureID());
             shader->setBool("materialHeight.has_texture_height_map", true);
         }
         else

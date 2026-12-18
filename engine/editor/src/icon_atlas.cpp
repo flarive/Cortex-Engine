@@ -37,7 +37,7 @@ GLuint engine::IconAtlas::getTextureID() const
     auto resource2 = std::static_pointer_cast<OpenGLTextureGPUResource>(resource);
     if (resource2)
     {
-        return resource2->textureID;
+        return resource2->getTextureID();
     }
 
     return 0;

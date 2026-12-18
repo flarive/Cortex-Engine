@@ -30,8 +30,10 @@ namespace engine
 
 	private:
 
-		unsigned int m_captureFBO{};
-		unsigned int m_captureRBO{};
+		GLuint m_captureFBO{};
+		GLuint m_captureRBO{};
+
+		std::shared_ptr<OpenGLTextureGPUResource> m_hdrTexture{};
 
 		glm::mat4 m_captureProjection{};
 		std::array<glm::mat4, 6> m_captureViews{};

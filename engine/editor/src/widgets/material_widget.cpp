@@ -188,6 +188,17 @@ void engine::MaterialWidget::displayBlinnPhongTextureControl(TextureSlot slot, c
             }
             break;
         }
+        case TextureSlot::Opacity:
+        {
+            if (material->hasOpacityMap())
+            {
+                float& intensity = material->getOpacityIntensity();
+                if (EditorHelper::renderSliderFloat("##OpacityIntensity", intensity, intensity, 0.0f, 1.0f, "%.01f", 0.0f, 80.0f)) {
+                    emit(UIEventType::MaterialPropertyChanged, "material_opacity_intensity", intensity);
+                }
+            }
+            break;
+        }
 
         default:
             break;
@@ -260,6 +271,17 @@ void engine::MaterialWidget::displayPBRTextureControl(TextureSlot slot, const st
             float& intensity = material->getEmissiveStrength();
             if (EditorHelper::renderSliderFloat("##EmissiveStrength", intensity, intensity, 0.0f, 100.0f, "%.1f", 0.0f, 80.0f)) {
                 emit(UIEventType::MaterialPropertyChanged, "material_emissive_strength", intensity);
+            }
+        }
+        break;
+    }
+    case TextureSlot::Opacity:
+    {
+        if (material->hasOpacityMap())
+        {
+            float& intensity = material->getOpacityIntensity();
+            if (EditorHelper::renderSliderFloat("##OpacityIntensity", intensity, intensity, 0.0f, 1.0f, "%.01f", 0.0f, 80.0f)) {
+                emit(UIEventType::MaterialPropertyChanged, "material_opacity_intensity", intensity);
             }
         }
         break;
@@ -354,12 +376,12 @@ void engine::MaterialWidget::displayBlinnPhongTexture(const std::shared_ptr<Text
 
     // get thumbnail from mipmaps on GPU side
     ImGui::TableSetColumnIndex(0);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, resource->thumbnailLevel);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, resource->getThumbnailLevel());
     
 
     
     
-    ImGui::Image((ImTextureID)resource->textureID, ImVec2(TARGET_THUMB_SIZE, TARGET_THUMB_SIZE));
+    ImGui::Image((ImTextureID)resource->getTextureID(), ImVec2(TARGET_THUMB_SIZE, TARGET_THUMB_SIZE));
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
 
 
@@ -387,7 +409,7 @@ void engine::MaterialWidget::displayBlinnPhongTexture(const std::shared_ptr<Text
 
             ImGui::TableNextColumn();
             {
-                std::string resolution = std::format("ID:{} {}x{}", resource->textureID, data.width, data.height);
+                std::string resolution = std::format("ID:{} {}x{}", resource->getTextureID(), data.width, data.height);
 				//auto tagColors = getImageSizeTagColor(textData->width, textData->height);
                 //EditorHelper::drawTagRightAligned(resolution.c_str(), tagColors.bg, tagColors.fg, ROW_HEIGHT);
                 //ImGui::Text("%s", resolution.c_str());
@@ -443,8 +465,8 @@ void engine::MaterialWidget::displayPBRTexture(const std::shared_ptr<Texture> te
 
     // get thumbnail from mipmaps on GPU side
     ImGui::TableSetColumnIndex(0);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, resource->thumbnailLevel);
-    ImGui::Image((ImTextureID)resource->textureID, ImVec2(TARGET_THUMB_SIZE, TARGET_THUMB_SIZE));
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, resource->getThumbnailLevel());
+    ImGui::Image((ImTextureID)resource->getTextureID(), ImVec2(TARGET_THUMB_SIZE, TARGET_THUMB_SIZE));
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
 
 
@@ -472,7 +494,7 @@ void engine::MaterialWidget::displayPBRTexture(const std::shared_ptr<Texture> te
 
             ImGui::TableNextColumn();
             {
-                std::string resolution = std::format("ID:{} {}x{}", resource->textureID, data.width, data.height);
+                std::string resolution = std::format("ID:{} {}x{}", resource->getTextureID(), data.width, data.height);
                 //auto tagColors = getImageSizeTagColor(textData->width, textData->height);
                 //EditorHelper::drawTagRightAligned(resolution.c_str(), tagColors.bg, tagColors.fg, ROW_HEIGHT);
                 //ImGui::Text("%s", resolution.c_str());

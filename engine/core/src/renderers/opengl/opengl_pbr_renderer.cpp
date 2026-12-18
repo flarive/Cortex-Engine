@@ -337,10 +337,10 @@ void engine::OpenGLPbrRenderer::generateEnvironmentMap(const SceneSettings& sett
         if (hdrTextureData)
         {
             auto gpuResource = uploadHDRTexture(*hdrTextureData);
-            std::shared_ptr<OpenGLTextureGPUResource> hdrTexture = std::static_pointer_cast<OpenGLTextureGPUResource>(gpuResource);
-            if (hdrTexture)
+            m_hdrTexture = std::static_pointer_cast<OpenGLTextureGPUResource>(gpuResource);
+            if (m_hdrTexture)
             {
-                hdrTextureID = hdrTexture->textureID;
+                hdrTextureID = m_hdrTexture->getTextureID();
             }
         }
 
@@ -358,11 +358,17 @@ void engine::OpenGLPbrRenderer::generateEnvironmentMap(const SceneSettings& sett
     {
         glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB16F, vsize, vsize, 0, GL_RGB, GL_FLOAT, nullptr);
     }
+    
+    // textures wrapping and repeating
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+
+    // textures filtering
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); // enable pre-filter mipmap sampling (combatting visible dots artifact)
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    
+    // textures mipmaps
     glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
 
 
@@ -622,9 +628,9 @@ void engine::OpenGLPbrRenderer::setupPBRPass(const engine::FrameData& frameData,
 
     // Bind LTC
     glActiveTexture(GL_TEXTURE0 + U_LTC1);
-    glBindTexture(GL_TEXTURE_2D, m_LTC1Map ? m_LTC1Map->textureID : 0);
+    glBindTexture(GL_TEXTURE_2D, m_LTC1Map ? m_LTC1Map->getTextureID() : 0);
     glActiveTexture(GL_TEXTURE0 + U_LTC2);
-    glBindTexture(GL_TEXTURE_2D, m_LTC2Map ? m_LTC2Map->textureID : 0);
+    glBindTexture(GL_TEXTURE_2D, m_LTC2Map ? m_LTC2Map->getTextureID() : 0);
 }
 
 void engine::OpenGLPbrRenderer::renderScene(std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update)

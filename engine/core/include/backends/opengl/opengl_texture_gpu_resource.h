@@ -9,25 +9,25 @@ namespace engine
     class OpenGLTextureGPUResource final : public TextureGPUResource
     {
     public:
-        GLuint textureID{};
-        ubyte thumbnailLevel{};
-
-
-        OpenGLTextureGPUResource() = default;
-        OpenGLTextureGPUResource(GLuint _textureID) : textureID(_textureID) {}
-        OpenGLTextureGPUResource(GLuint _textureID, ubyte _thumbnailLevel) : textureID(_textureID), thumbnailLevel(_thumbnailLevel) {}
-     
-
+        OpenGLTextureGPUResource(GLuint _textureID) : m_textureID(_textureID) {}
+        OpenGLTextureGPUResource(GLuint _textureID, ubyte _thumbnailLevel) : m_textureID(_textureID), m_thumbnailLevel(_thumbnailLevel) {}
         ~OpenGLTextureGPUResource() override
         {
-            if (textureID != 0)
+            if (m_textureID != 0)
             {
-                glDeleteTextures(1, &textureID);
-                textureID = 0;
+                glDeleteTextures(1, &m_textureID);
+                m_textureID = 0;
             }
         }
 
+        GLuint getTextureID() const { return m_textureID; }
+        ubyte getThumbnailLevel() const { return m_thumbnailLevel; }
+
         OpenGLTextureGPUResource(const OpenGLTextureGPUResource&) = delete;
         OpenGLTextureGPUResource& operator=(const OpenGLTextureGPUResource&) = delete;
+    
+    private:
+        GLuint m_textureID{};
+        ubyte m_thumbnailLevel{};
     };
 }

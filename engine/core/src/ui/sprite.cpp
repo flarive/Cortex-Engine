@@ -43,7 +43,7 @@ void engine::UISprite::setup(GLFWwindow* window, const std::string& filepath)
         if (!resource)
             return;
 
-        m_texture_id = resource->textureID;
+        m_texture_id = resource->getTextureID();
         width = spriteTex->getTextureData().width;
         height = spriteTex->getTextureData().height;
     }

@@ -105,7 +105,7 @@ void engine::OpenGLPhongRenderer::initCommonTextures()
     if (texSample)
         if (std::shared_ptr<OpenGLTextureGPUResource> resource = std::static_pointer_cast<OpenGLTextureGPUResource>(texSample->getGPUResource()))
         {
-            sampleTextureID = resource->textureID;
+            sampleTextureID = resource->getTextureID();
         }
 }
 

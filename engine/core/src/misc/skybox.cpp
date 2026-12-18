@@ -16,5 +16,6 @@ void engine::Skybox::setup(const std::vector<std::string>& faces)
 void engine::Skybox::clean()
 {
     // release CPU data
-    m_cpuResource.reset();
+    //if (m_cpuResource && m_cpuResource.has_value())
+    //    m_cpuResource.reset();
 }

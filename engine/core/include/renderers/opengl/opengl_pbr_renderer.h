@@ -30,8 +30,8 @@ namespace engine
 
 	private:
 
-		unsigned int captureFBO{};
-		unsigned int captureRBO{};
+		unsigned int m_captureFBO{};
+		unsigned int m_captureRBO{};
 
 		glm::mat4 m_captureProjection{};
 		std::array<glm::mat4, 6> m_captureViews{};

@@ -67,8 +67,8 @@ namespace engine
 		std::shared_ptr<TextureGPUResource> uploadTexture(const TextureData& textureData) override;
 		std::shared_ptr<TextureGPUResource> uploadHDRTexture(const HDRTextureData& textureData) override;
 
-		GLuint loadMTexture() override;
-		GLuint loadLUTTexture() override;
+		std::shared_ptr<TextureGPUResource> createMTexture() override;
+		std::shared_ptr<TextureGPUResource> createLUTTexture() override;
 
 
 	private:
@@ -80,8 +80,8 @@ namespace engine
 		void initSpotLightDepthMapFramebuffer(GLsizei shadowSize) override;
 		void initPointLightDepthMapFramebuffer(GLsizei shadowSize) override;
 
-		void computeSpotLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<Light> light) override;
-		void computePointLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<engine::Light> light) override;
+		void computeSpotLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, ushort width, ushort height, bool enableShadows, ushort shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<Light> light) override;
+		void computePointLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, ushort width, ushort height, bool enableShadows, ushort shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<engine::Light> light) override;
 
 		void renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix) override;
 	};

@@ -9,9 +9,52 @@ namespace engine
     class VulkanTextureGPUResource final : public TextureGPUResource
     {
     public:
-        VkImage image{};
-        VkImageView imageView{};
-        VkDeviceMemory memory{};
-        VkSampler sampler{};
+        //VulkanTextureGPUResource() = delete;
+        VulkanTextureGPUResource() = default;
+
+        
+        explicit VulkanTextureGPUResource(VkDevice _device)
+            : device(_device)
+        {}
+
+        ~VulkanTextureGPUResource() override
+        {
+            if (device == VK_NULL_HANDLE)
+                return;
+
+            if (sampler != VK_NULL_HANDLE)
+            {
+                vkDestroySampler(device, sampler, nullptr);
+                sampler = VK_NULL_HANDLE;
+            }
+
+            if (imageView != VK_NULL_HANDLE)
+            {
+                vkDestroyImageView(device, imageView, nullptr);
+                imageView = VK_NULL_HANDLE;
+            }
+
+            if (image != VK_NULL_HANDLE)
+            {
+                vkDestroyImage(device, image, nullptr);
+                image = VK_NULL_HANDLE;
+            }
+
+            if (memory != VK_NULL_HANDLE)
+            {
+                vkFreeMemory(device, memory, nullptr);
+                memory = VK_NULL_HANDLE;
+            }
+        }
+
+        VulkanTextureGPUResource(const VulkanTextureGPUResource&) = delete;
+        VulkanTextureGPUResource& operator=(const VulkanTextureGPUResource&) = delete;
+
+        VkDevice device{ VK_NULL_HANDLE };
+
+        VkImage image{ VK_NULL_HANDLE };
+        VkImageView imageView{ VK_NULL_HANDLE };
+        VkDeviceMemory memory{ VK_NULL_HANDLE };
+        VkSampler sampler{ VK_NULL_HANDLE };
     };
 }

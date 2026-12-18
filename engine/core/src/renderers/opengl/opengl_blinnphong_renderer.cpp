@@ -151,8 +151,8 @@ void engine::OpenGLBlinnPhongRenderer::loadShaders()
 void engine::OpenGLBlinnPhongRenderer::initCommonTextures()
 {
     // Load LTC textures
-    LTC1Map = loadMTexture();
-    LTC2Map = loadLUTTexture();
+    m_LTC1Map = std::static_pointer_cast<OpenGLTextureGPUResource>(createMTexture());
+    m_LTC2Map = std::static_pointer_cast<OpenGLTextureGPUResource>(createLUTTexture());
 }
 
 void engine::OpenGLBlinnPhongRenderer::initFramebuffers(const SceneSettings& settings, int width, int height)
@@ -361,9 +361,9 @@ void engine::OpenGLBlinnPhongRenderer::setupBlinnPhongPass(const engine::FrameDa
 
     // Bind LTC
     glActiveTexture(GL_TEXTURE0 + U_LTC1);
-    glBindTexture(GL_TEXTURE_2D, LTC1Map);
+    glBindTexture(GL_TEXTURE_2D, m_LTC1Map ? m_LTC1Map->textureID : 0);
     glActiveTexture(GL_TEXTURE0 + U_LTC2);
-    glBindTexture(GL_TEXTURE_2D, LTC2Map);
+    glBindTexture(GL_TEXTURE_2D, m_LTC2Map ? m_LTC2Map->textureID : 0);
 }
 
 void engine::OpenGLBlinnPhongRenderer::renderScene(std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update)

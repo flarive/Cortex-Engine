@@ -1184,16 +1184,49 @@ std::shared_ptr<engine::SkyboxGPUResource> engine::OpenGLRenderer::uploadSkybox(
 
 std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTexture(const engine::TextureData& textureData)
 {
+    auto checkGLError = [&](const char* operation)
+        {
+            bool failed = false;
+
+            GLenum error;
+
+            while ((error = glGetError()) != GL_NO_ERROR)
+            {
+                logger.error(
+                    "OpenGLRenderer::uploadTexture [{}]: GL error 0x{:X}",
+                    operation,
+                    static_cast<unsigned int>(error)
+                );
+
+                failed = true;
+            }
+
+            return failed;
+        };
+
+
+
+    
+    
     if (textureData.pixels.empty() && textureData.ktxTexture == nullptr)
     {
         logger.error("OpenGLRenderer uploadTexture failed (no texture data).");
         return nullptr;
     }
 
+    logger.info(
+        "Texture: {}x{}, channels={}, pixels={}",
+        textureData.width,
+        textureData.height,
+        textureData.channels,
+        textureData.pixels.size()
+    );
+
     const bool srgb = hasFlag(textureData.flags, TextureFlag_sRGB);
     const bool generateMipmaps = hasFlag(textureData.flags, TextureFlag_GenerateMipmaps);
     const bool shouldRepeat = hasFlag(textureData.flags, TextureFlag_RepeatTexture);
 
+    checkGLError("before upload");
     GLuint textureID{};
 
     //
@@ -1239,9 +1272,7 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
             ++level;
         }
 
-        auto resource = std::make_shared<OpenGLTextureGPUResource>();
-        resource->textureID = textureID;
-        resource->thumbnailLevel = static_cast<ubyte>(level);
+        auto resource = std::make_shared<OpenGLTextureGPUResource>(textureID, static_cast<ubyte>(level));
 
         return resource;
     }
@@ -1250,6 +1281,7 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
     // Standard image upload path (png/jpg/tga/etc.)
     //
     glGenTextures(1, &textureID);
+    checkGLError("glGenTextures");
 
     if (textureID == 0)
     {
@@ -1258,6 +1290,7 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
     }
 
     glBindTexture(GL_TEXTURE_2D, textureID);
+    checkGLError("glBindTexture");
 
     GLenum externalFormat{};
     GLenum internalFormat{};
@@ -1285,6 +1318,9 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
         return nullptr;
     }
 
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    checkGLError("glPixelStorei");
+
     // texture wrapping and repeating
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
@@ -1294,6 +1330,7 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, generateMipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
 
     glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, textureData.width, textureData.height, 0, externalFormat, GL_UNSIGNED_BYTE, textureData.pixels.data());
+    checkGLError("glTexImage2D");
 
     if (generateMipmaps)
     {
@@ -1315,18 +1352,26 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
         ++level;
     }
 
-#ifdef _DEBUG
+//#ifdef _DEBUG
+//    GLenum error = glGetError();
+//    if (error != GL_NO_ERROR) {
+//        logger.warn("OpenGLRenderer upload RAW texture failed (OpenGL error after texture upload {}x{}).", textureData.width, textureData.height);
+//    }
+//#endif
+
+    // Check only errors generated during upload
+#ifdef _DEBUG    
     GLenum error = glGetError();
-    if (error != GL_NO_ERROR) {
-        logger.warn("OpenGLRenderer upload RAW texture failed (OpenGL error after texture upload {}x{}).", textureData.width, textureData.height);
+
+    if (error != GL_NO_ERROR)
+    {
+        logger.error("glTexImage2D failed: 0x{:X}", static_cast<unsigned int>(error));
     }
 #endif
 
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    auto resource = std::make_shared<OpenGLTextureGPUResource>();
-    resource->textureID = textureID;
-    resource->thumbnailLevel = static_cast<ubyte>(level);
+    auto resource = std::make_shared<OpenGLTextureGPUResource>(textureID, static_cast<ubyte>(level));
 
     return resource;
 }
@@ -1386,18 +1431,16 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadHDRTex
 
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    auto resource = std::make_shared<OpenGLTextureGPUResource>();
-    resource->textureID = textureID;
-    resource->thumbnailLevel = static_cast<ubyte>(level);
+    auto resource = std::make_shared<OpenGLTextureGPUResource>(textureID, static_cast<ubyte>(level));
 
     return resource;
 }
 
-GLuint engine::OpenGLRenderer::loadMTexture()
+std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::createMTexture()
 {
-    GLuint texture = 0;
-    glGenTextures(1, &texture);
-    glBindTexture(GL_TEXTURE_2D, texture);
+    GLuint textureID = 0;
+    glGenTextures(1, &textureID);
+    glBindTexture(GL_TEXTURE_2D, textureID);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 64, 64, 0, GL_RGBA, GL_FLOAT, LTC1);
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -1407,14 +1450,14 @@ GLuint engine::OpenGLRenderer::loadMTexture()
 
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    return texture;
+    return std::make_shared<OpenGLTextureGPUResource>(textureID);
 }
 
-GLuint engine::OpenGLRenderer::loadLUTTexture()
+std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::createLUTTexture()
 {
-    GLuint texture = 0;
-    glGenTextures(1, &texture);
-    glBindTexture(GL_TEXTURE_2D, texture);
+    GLuint textureID = 0;
+    glGenTextures(1, &textureID);
+    glBindTexture(GL_TEXTURE_2D, textureID);
 
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 64, 64, 0, GL_RGBA, GL_FLOAT, LTC2);
 
@@ -1425,7 +1468,7 @@ GLuint engine::OpenGLRenderer::loadLUTTexture()
 
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    return texture;
+    return std::make_shared<OpenGLTextureGPUResource>(textureID);
 }
 
 
@@ -1882,7 +1925,7 @@ void engine::OpenGLRenderer::computeHDRColorFramebuffer(int width, int height, c
 /// <summary>
 /// Spotlight and directional lights only !!!!!
 /// </summary>
-void engine::OpenGLRenderer::computeSpotLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<engine::Light> light)
+void engine::OpenGLRenderer::computeSpotLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, ushort width, ushort height, bool enableShadows, ushort shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<engine::Light> light)
 {
     // 1. render depth of scene to texture (from light's perspective)
     // --------------------------------------------------------------
@@ -1991,8 +2034,8 @@ void engine::OpenGLRenderer::computeSpotLightDepthMapFramebuffer(std::unique_ptr
 
 
 void engine::OpenGLRenderer::computePointLightDepthMapFramebuffer(
-    std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height,
-    bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update,
+    std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, ushort width, ushort height,
+    bool enableShadows, ushort shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update,
     std::shared_ptr<engine::Light> light)
 {
     // 0. create depth cubemap transformation matrices

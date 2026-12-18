@@ -225,8 +225,8 @@ void engine::OpenGLPbrRenderer::loadShaders()
 void engine::OpenGLPbrRenderer::initCommonTextures()
 {
 	// Load LTC textures
-	LTC1Map = loadMTexture();
-	LTC2Map = loadLUTTexture();
+    m_LTC1Map = std::static_pointer_cast<OpenGLTextureGPUResource>(createMTexture());
+    m_LTC2Map = std::static_pointer_cast<OpenGLTextureGPUResource>(createLUTTexture());
 }
 
 void engine::OpenGLPbrRenderer::initFramebuffers(const SceneSettings& settings, int width, int height)
@@ -314,12 +314,12 @@ void engine::OpenGLPbrRenderer::initCaptureMatrices()
 
 void engine::OpenGLPbrRenderer::initCaptureResources(int vsize)
 {
-    glGenFramebuffers(1, &captureFBO);
-    glGenRenderbuffers(1, &captureRBO);
-    glBindFramebuffer(GL_FRAMEBUFFER, captureFBO);
-    glBindRenderbuffer(GL_RENDERBUFFER, captureRBO);
+    glGenFramebuffers(1, &m_captureFBO);
+    glGenRenderbuffers(1, &m_captureRBO);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_captureFBO);
+    glBindRenderbuffer(GL_RENDERBUFFER, m_captureRBO);
     glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, vsize, vsize);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, captureRBO);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, m_captureRBO);
 
     // Unbind both framebuffer and renderbuffer to restore state
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -352,8 +352,8 @@ void engine::OpenGLPbrRenderer::generateEnvironmentMap(const SceneSettings& sett
 
     // pbr: setup cubemap to render to and attach to framebuffer
     // ---------------------------------------------------------
-    glGenTextures(1, &envCubemap);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, envCubemap);
+    glGenTextures(1, &m_envCubemap);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_envCubemap);
     for (unsigned int i = 0; i < 6; ++i)
     {
         glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB16F, vsize, vsize, 0, GL_RGB, GL_FLOAT, nullptr);
@@ -375,19 +375,19 @@ void engine::OpenGLPbrRenderer::generateEnvironmentMap(const SceneSettings& sett
     glBindTexture(GL_TEXTURE_2D, hdrTextureID);
 
     glViewport(0, 0, vsize, vsize); // don't forget to configure the viewport to the capture dimensions.
-    glBindFramebuffer(GL_FRAMEBUFFER, captureFBO);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_captureFBO);
 
     for (unsigned int i = 0; i < 6; ++i)
     {
         m_equirectangularToCubemapShader->setMat4("view", m_captureViews[i]);
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, envCubemap, 0);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, m_envCubemap, 0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         renderCube();
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
     // then let OpenGL generate mipmaps from first mip face (combatting visible dots artifact)
-    glBindTexture(GL_TEXTURE_CUBE_MAP, envCubemap);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_envCubemap);
     glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
 }
 
@@ -395,8 +395,8 @@ void engine::OpenGLPbrRenderer::generateIrradianceMap()
 {
     // pbr: create an irradiance cubemap, and re-scale capture FBO to irradiance scale.
     // --------------------------------------------------------------------------------
-    glGenTextures(1, &irradianceMap);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, irradianceMap);
+    glGenTextures(1, &m_irradianceMap);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_irradianceMap);
     for (unsigned int i = 0; i < 6; ++i)
     {
         glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB16F, 32, 32, 0, GL_RGB, GL_FLOAT, nullptr);
@@ -407,8 +407,8 @@ void engine::OpenGLPbrRenderer::generateIrradianceMap()
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-    glBindFramebuffer(GL_FRAMEBUFFER, captureFBO);
-    glBindRenderbuffer(GL_RENDERBUFFER, captureRBO);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_captureFBO);
+    glBindRenderbuffer(GL_RENDERBUFFER, m_captureRBO);
     glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, 32, 32);
 
     glActiveTexture(GL_TEXTURE0); // Reset to default texture unit
@@ -424,14 +424,14 @@ void engine::OpenGLPbrRenderer::generateIrradianceMap()
     m_irradianceShader->setInt("environmentMap", 0);
     m_irradianceShader->setMat4("projection", m_captureProjection);
     glActiveTexture(GL_TEXTURE0 + 0);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, envCubemap);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_envCubemap);
 
     glViewport(0, 0, 32, 32); // don't forget to configure the viewport to the capture dimensions.
-    glBindFramebuffer(GL_FRAMEBUFFER, captureFBO);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_captureFBO);
     for (unsigned int i = 0; i < 6; ++i)
     {
         m_irradianceShader->setMat4("view", m_captureViews[i]);
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, irradianceMap, 0);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, m_irradianceMap, 0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         renderCube();
     }
@@ -447,8 +447,8 @@ void engine::OpenGLPbrRenderer::generatePrefilterMap()
 {
     // pbr: create a pre-filter cubemap, and re-scale capture FBO to pre-filter scale.
     // --------------------------------------------------------------------------------
-    glGenTextures(1, &prefilterMap);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, prefilterMap);
+    glGenTextures(1, &m_prefilterMap);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_prefilterMap);
     for (unsigned int i = 0; i < 6; ++i)
     {
         glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB16F, 128, 128, 0, GL_RGB, GL_FLOAT, nullptr);
@@ -468,16 +468,16 @@ void engine::OpenGLPbrRenderer::generatePrefilterMap()
     m_prefilterShader->setInt("environmentMap", 0);
     m_prefilterShader->setMat4("projection", m_captureProjection);
     glActiveTexture(GL_TEXTURE0 + 0);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, envCubemap);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_envCubemap);
 
-    glBindFramebuffer(GL_FRAMEBUFFER, captureFBO);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_captureFBO);
     unsigned int maxMipLevels{ 5 };
     for (unsigned int mip = 0; mip < maxMipLevels; ++mip)
     {
         // Resize framebuffer according to mip-level size.
         unsigned int mipWidth = static_cast<unsigned int>(128 * std::pow(0.5, mip));
         unsigned int mipHeight = static_cast<unsigned int>(128 * std::pow(0.5, mip));
-        glBindRenderbuffer(GL_RENDERBUFFER, captureRBO);
+        glBindRenderbuffer(GL_RENDERBUFFER, m_captureRBO);
         glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, mipWidth, mipHeight);
         glViewport(0, 0, mipWidth, mipHeight);
 
@@ -486,7 +486,7 @@ void engine::OpenGLPbrRenderer::generatePrefilterMap()
         for (unsigned int i = 0; i < 6; ++i)
         {
             m_prefilterShader->setMat4("view", m_captureViews[i]);
-            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, prefilterMap, mip);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, m_prefilterMap, mip);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
             renderCube();
         }
@@ -503,9 +503,9 @@ void engine::OpenGLPbrRenderer::generateBRDFLUT(int vsize)
 {
     // pbr: generate a 2D LUT from the BRDF equations used.
     // ----------------------------------------------------
-    glGenTextures(1, &brdfLUTTexture);
+    glGenTextures(1, &m_brdfLUTTexture);
     // Pre-allocate enough memory for the LUT texture.
-    glBindTexture(GL_TEXTURE_2D, brdfLUTTexture);
+    glBindTexture(GL_TEXTURE_2D, m_brdfLUTTexture);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RG16F, vsize, vsize, 0, GL_RG, GL_FLOAT, 0);
     // Set texture parameters
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -517,10 +517,10 @@ void engine::OpenGLPbrRenderer::generateBRDFLUT(int vsize)
     glBindTexture(GL_TEXTURE_2D, 0);
 
     // Re-configure capture framebuffer object and render screen-space quad with BRDF shader.
-    glBindFramebuffer(GL_FRAMEBUFFER, captureFBO);
-    glBindRenderbuffer(GL_RENDERBUFFER, captureRBO);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_captureFBO);
+    glBindRenderbuffer(GL_RENDERBUFFER, m_captureRBO);
     glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, vsize, vsize);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, brdfLUTTexture, 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_brdfLUTTexture, 0);
 
     glViewport(0, 0, vsize, vsize);
     m_brdfShader->use();
@@ -577,7 +577,7 @@ void engine::OpenGLPbrRenderer::renderSkybox(const engine::FrameData& frameData,
     backgroundShader->setFloat("blurStrength", settings.HDRSkyboxBlurStrength);
 
     glActiveTexture(GL_TEXTURE0 + U_BG_ENV);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, envCubemap);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_envCubemap);
 
     if (!settings.HDRSkyboxHide)
         renderCube();
@@ -612,28 +612,23 @@ void engine::OpenGLPbrRenderer::setupPBRPass(const engine::FrameData& frameData,
         pbrShaderTessellation->setFloat("material.iblSpecularIntensity", settings.iblSpecularIntensity);
     }
 
-    // Bind IBL + LTC
+    // Bind IBL
     glActiveTexture(GL_TEXTURE0 + U_IRR);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, irradianceMap);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_irradianceMap);
     glActiveTexture(GL_TEXTURE0 + U_PREF);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, prefilterMap);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_prefilterMap);
     glActiveTexture(GL_TEXTURE0 + U_BRDF);
-    glBindTexture(GL_TEXTURE_2D, brdfLUTTexture);
+    glBindTexture(GL_TEXTURE_2D, m_brdfLUTTexture);
 
+    // Bind LTC
     glActiveTexture(GL_TEXTURE0 + U_LTC1);
-    glBindTexture(GL_TEXTURE_2D, LTC1Map);
+    glBindTexture(GL_TEXTURE_2D, m_LTC1Map ? m_LTC1Map->textureID : 0);
     glActiveTexture(GL_TEXTURE0 + U_LTC2);
-    glBindTexture(GL_TEXTURE_2D, LTC2Map);
+    glBindTexture(GL_TEXTURE_2D, m_LTC2Map ? m_LTC2Map->textureID : 0);
 }
 
 void engine::OpenGLPbrRenderer::renderScene(std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update)
 {
-    // In your engine, `update(pbrShader, pbrShaderTessellation)` currently draws everything.
-    // You want to split it into:
-    //   updateOpaque(pbrShader, pbrShaderTessellation);
-    //   updateTransparent(pbrShader, pbrShaderTessellation);
-    //
-    // For now, assume update() draws opaque first, then transparent (sorted).
     update(pbrShader, pbrShaderTessellation);
 }
 
@@ -785,12 +780,12 @@ void engine::OpenGLPbrRenderer::clean()
     pbrShader->clean();
     backgroundShader->clean();
 
-    glDeleteFramebuffers(1, &captureFBO);
-    glDeleteRenderbuffers(1, &captureRBO);
-    glDeleteTextures(1, &envCubemap);
-    glDeleteTextures(1, &irradianceMap);
-    glDeleteTextures(1, &prefilterMap);
-    glDeleteTextures(1, &brdfLUTTexture);
+    glDeleteFramebuffers(1, &m_captureFBO);
+    glDeleteRenderbuffers(1, &m_captureRBO);
+    glDeleteTextures(1, &m_envCubemap);
+    glDeleteTextures(1, &m_irradianceMap);
+    glDeleteTextures(1, &m_prefilterMap);
+    glDeleteTextures(1, &m_brdfLUTTexture);
 
     glDeleteFramebuffers(1, &m_bloomFBO);
     glDeleteFramebuffers(2, m_pingPongFBO);

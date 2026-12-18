@@ -224,30 +224,9 @@ namespace engine
 
 
 
-		// base
-		GLuint U_BG_ENV = 5;
-		GLuint U_SHADOW_MAP = 1; // spot lights & dir lights
-		GLuint U_SHADOW_MAP_CUBE = 2; // point lights
-		GLuint U_LTC1 = 3; // area lights
-		GLuint U_LTC2 = 4; // area lights
+		virtual std::shared_ptr<TextureGPUResource> createMTexture() = 0;
+		virtual std::shared_ptr<TextureGPUResource> createLUTTexture() = 0;
 
-
-		// BlinnPhong
-		// Renderer-reserved units (example, but validate against GL_MAX_TEXTURE_IMAGE_UNITS):
-
-
-
-		// PBR
-		// Renderer-reserved units (example, but validate against GL_MAX_TEXTURE_IMAGE_UNITS):
-		
-		GLuint U_IRR = 7;
-		GLuint U_PREF = 8;
-		GLuint U_BRDF = 9;
-
-
-
-		virtual GLuint loadMTexture() = 0;
-		virtual GLuint loadLUTTexture() = 0;
 
 
 
@@ -260,8 +239,8 @@ namespace engine
 		virtual void initSpotLightDepthMapFramebuffer(GLsizei shadowSize) = 0; // for point light
 		virtual void initPointLightDepthMapFramebuffer(GLsizei shadowSize) = 0; // for omni light
 
-		virtual void computeSpotLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<Light> light) = 0;
-		virtual void computePointLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<engine::Light> light) = 0;
+		virtual void computeSpotLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, ushort width, ushort height, bool enableShadows, ushort shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<Light> light) = 0;
+		virtual void computePointLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, ushort width, ushort height, bool enableShadows, ushort shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<engine::Light> light) = 0;
 
 		virtual void renderMesh(Mesh& mesh, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix) = 0;
 	};

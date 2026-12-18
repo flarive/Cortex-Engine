@@ -71,14 +71,14 @@ std::shared_ptr<engine::SkyboxGPUResource> engine::VulkanRenderer::uploadSkybox(
     return nullptr;
 }
 
-GLuint engine::VulkanRenderer::loadMTexture()
+std::shared_ptr<engine::TextureGPUResource> engine::VulkanRenderer::createMTexture()
 {
-    return 0;
+    return std::make_shared<VulkanTextureGPUResource>();
 }
 
-GLuint engine::VulkanRenderer::loadLUTTexture()
+std::shared_ptr<engine::TextureGPUResource> engine::VulkanRenderer::createLUTTexture()
 {
-    return 0;
+    return std::make_shared<VulkanTextureGPUResource>();
 }
 
 void engine::VulkanRenderer::uploadMeshTextures(Mesh& mesh)
@@ -239,15 +239,15 @@ void engine::VulkanRenderer::computeHDRColorFramebuffer(int width, int height, c
 /// <summary>
 /// Spotlight and directional lights only !!!!!
 /// </summary>
-void engine::VulkanRenderer::computeSpotLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height, bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<engine::Light> light)
+void engine::VulkanRenderer::computeSpotLightDepthMapFramebuffer(std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, ushort width, ushort height, bool enableShadows, ushort shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update, std::shared_ptr<engine::Light> light)
 {
     
 }
 
 
 void engine::VulkanRenderer::computePointLightDepthMapFramebuffer(
-    std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, GLsizei width, GLsizei height,
-    bool enableShadows, GLsizei shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update,
+    std::unique_ptr<Shader>& shader, std::unique_ptr<Shader>& shaderTessellation, ushort width, ushort height,
+    bool enableShadows, ushort shadowSize, std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update,
     std::shared_ptr<engine::Light> light)
 {
     

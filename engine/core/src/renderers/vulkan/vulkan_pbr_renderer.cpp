@@ -242,12 +242,6 @@ void engine::VulkanPbrRenderer::setupPBRPass(const engine::FrameData& frameData,
 
 void engine::VulkanPbrRenderer::renderScene(std::function<void(std::unique_ptr<Shader>&, std::unique_ptr<Shader>&)> update)
 {
-    // In your engine, `update(pbrShader, pbrShaderTessellation)` currently draws everything.
-    // You want to split it into:
-    //   updateOpaque(pbrShader, pbrShaderTessellation);
-    //   updateTransparent(pbrShader, pbrShaderTessellation);
-    //
-    // For now, assume update() draws opaque first, then transparent (sorted).
     update(pbrShader, pbrShaderTessellation);
 }
 

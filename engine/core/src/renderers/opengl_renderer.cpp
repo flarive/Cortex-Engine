@@ -1184,7 +1184,7 @@ std::shared_ptr<engine::SkyboxGPUResource> engine::OpenGLRenderer::uploadSkybox(
 
 std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTexture(const engine::TextureData& textureData)
 {
-    auto checkGLError = [&](const char* operation)
+    /*auto checkGLError = [&](const char* operation)
         {
             bool failed = false;
 
@@ -1202,7 +1202,7 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
             }
 
             return failed;
-        };
+        };*/
 
 
 
@@ -1214,19 +1214,19 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
         return nullptr;
     }
 
-    logger.info(
-        "Texture: {}x{}, channels={}, pixels={}",
-        textureData.width,
-        textureData.height,
-        textureData.channels,
-        textureData.pixels.size()
-    );
+    //logger.info(
+    //    "Texture: {}x{}, channels={}, pixels={}",
+    //    textureData.width,
+    //    textureData.height,
+    //    textureData.channels,
+    //    textureData.pixels.size()
+    //);
 
     const bool srgb = hasFlag(textureData.flags, TextureFlag_sRGB);
     const bool generateMipmaps = hasFlag(textureData.flags, TextureFlag_GenerateMipmaps);
     const bool shouldRepeat = hasFlag(textureData.flags, TextureFlag_RepeatTexture);
 
-    checkGLError("before upload");
+    //checkGLError("before upload");
     GLuint textureID{};
 
     //
@@ -1281,7 +1281,7 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
     // Standard image upload path (png/jpg/tga/etc.)
     //
     glGenTextures(1, &textureID);
-    checkGLError("glGenTextures");
+    //checkGLError("glGenTextures");
 
     if (textureID == 0)
     {
@@ -1290,7 +1290,7 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
     }
 
     glBindTexture(GL_TEXTURE_2D, textureID);
-    checkGLError("glBindTexture");
+    //checkGLError("glBindTexture");
 
     GLenum externalFormat{};
     GLenum internalFormat{};
@@ -1319,7 +1319,7 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
     }
 
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    checkGLError("glPixelStorei");
+    //checkGLError("glPixelStorei");
 
     // texture wrapping and repeating
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, shouldRepeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
@@ -1330,7 +1330,7 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, generateMipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
 
     glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, textureData.width, textureData.height, 0, externalFormat, GL_UNSIGNED_BYTE, textureData.pixels.data());
-    checkGLError("glTexImage2D");
+    //checkGLError("glTexImage2D");
 
     if (generateMipmaps)
     {
@@ -1352,28 +1352,16 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
         ++level;
     }
 
-//#ifdef _DEBUG
-//    GLenum error = glGetError();
-//    if (error != GL_NO_ERROR) {
-//        logger.warn("OpenGLRenderer upload RAW texture failed (OpenGL error after texture upload {}x{}).", textureData.width, textureData.height);
-//    }
-//#endif
-
-    // Check only errors generated during upload
-#ifdef _DEBUG    
+#ifdef _DEBUG
     GLenum error = glGetError();
-
-    if (error != GL_NO_ERROR)
-    {
-        logger.error("glTexImage2D failed: 0x{:X}", static_cast<unsigned int>(error));
+    if (error != GL_NO_ERROR) {
+        logger.warn("OpenGLRenderer upload RAW texture failed (OpenGL error after texture upload {}x{}).", textureData.width, textureData.height);
     }
 #endif
 
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    auto resource = std::make_shared<OpenGLTextureGPUResource>(textureID, static_cast<ubyte>(level));
-
-    return resource;
+    return std::make_shared<OpenGLTextureGPUResource>(textureID, static_cast<ubyte>(level));
 }
 
 

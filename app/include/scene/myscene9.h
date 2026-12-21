@@ -14,12 +14,12 @@ private:
 
 
 
-    UIText ourText{};
-    UIText ourText2{};
-    UISprite ourSprite{};
-    UIText textMeshCount{};
-    UIRectangle rect{};
-    UIButton button{};
+    //UIText ourText{};
+    //UIText ourText2{};
+    //UISprite ourSprite{};
+    //UIText textMeshCount{};
+    //UIRectangle rect{};
+    //UIButton button{};
 
     float rotation{};
 

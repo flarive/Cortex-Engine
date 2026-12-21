@@ -14,7 +14,7 @@ private:
 
  
 
-    UIText ourText{};
+    //UIText ourText{};
     //UISprite ourSprite{};
 
     float rotation{};

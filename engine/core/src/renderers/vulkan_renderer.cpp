@@ -71,6 +71,17 @@ std::shared_ptr<engine::SkyboxGPUResource> engine::VulkanRenderer::uploadSkybox(
     return nullptr;
 }
 
+
+std::shared_ptr<engine::FontGPUResource> engine::VulkanRenderer::uploadFont(const engine::FontData& fontData)
+{
+    return nullptr;
+}
+
+std::shared_ptr<engine::RectGPUResource> engine::VulkanRenderer::uploadRect(const engine::RectData& rectData)
+{
+    return nullptr;
+}
+
 std::shared_ptr<engine::TextureGPUResource> engine::VulkanRenderer::createMTexture()
 {
     return std::make_shared<VulkanTextureGPUResource>();

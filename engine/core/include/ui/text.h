@@ -1,13 +1,10 @@
 #pragma once
 
-#include <ft2build.h>
-#include FT_FREETYPE_H
-
-#include "../debug/opengl_debug.h"
-
 #include <map>
+#include <algorithm>
 
-#include "../character.h"
+#include "font_data.h"
+#include "../backends/font_gpu_resource.h"
 
 #include "ui.h"
 
@@ -19,21 +16,18 @@ namespace engine
         UIText();
         ~UIText() override;
 
-        void setup(GLFWwindow* window, const std::string& fontPath, int fontSize);
+        void setup(GLFWwindow* window, Renderer& renderer, const std::string& fontPath, int fontSize);
 
-        // draws the model, and thus all its meshes
-        // render line of text
-        // -------------------
-        void draw(const std::string& text, float x, float y, float scale, const Color& color = Colors::White);
+        void draw(Renderer& renderer, const std::string& text, float x, float y, float scale, const Color& color);
 
         glm::vec3 measure(const std::string& text, float scale = 1.0f) const;
-
-        const std::unique_ptr<Shader>& getTextShader() { return m_textShader; }
 
         void clean() override;
 
     private:
-        std::map<GLchar, Character> m_characters{};
-        static std::unique_ptr<Shader> m_textShader; // Shared across all instances
+        FontData m_fontData;
+        std::shared_ptr<engine::FontGPUResource> m_gpuResource{};
+
+        void upload(Renderer& renderer);
     };
 }

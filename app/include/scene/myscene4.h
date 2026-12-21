@@ -12,7 +12,7 @@ class MyScene4 final : public Scene
 private:
     const std::string FONT_PATH{ "fonts/Antonio-Regular.ttf" };
 
-    UIText ourText{};
+    //UIText ourText{};
 
     float rotation{};
 

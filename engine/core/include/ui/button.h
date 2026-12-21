@@ -17,10 +17,10 @@ namespace engine
         ~UIButton() override;
 
 
-        void setup(GLFWwindow* window, const std::string& fontPath, int fontSize);
+        void setup(GLFWwindow* window, Renderer& renderer, const std::string& fontPath, int fontSize);
 
         void update(double mouseX, double mouseY, bool mousePressed);
-        void draw();
+        void draw(Renderer& renderer);
 
         void setPosition(glm::vec2 pos);
         void setSize(glm::vec2 size);

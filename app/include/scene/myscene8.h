@@ -13,7 +13,7 @@ private:
     const string FONT_PATH{ "fonts/Antonio-Regular.ttf" };
 
 
-    UIText ourText{};
+    //UIText ourText{};
 
     Skybox ourSkybox{};
 

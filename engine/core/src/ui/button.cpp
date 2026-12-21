@@ -7,11 +7,11 @@ engine::UIButton::UIButton()
     logger.trace("UIButton constructor called");
 }
 
-void engine::UIButton::setup(GLFWwindow* window, const std::string& fontPath, int fontSize)
+void engine::UIButton::setup(GLFWwindow* window, Renderer& renderer, const std::string& fontPath, int fontSize)
 {
     m_window = window;
-    m_rect.setup(window);
-    m_text.setup(window, fontPath, fontSize);
+    m_rect.setup(window, renderer);
+    m_text.setup(window, renderer, fontPath, fontSize);
 }
 
 void engine::UIButton::setPosition(glm::vec2 pos)
@@ -61,14 +61,10 @@ void engine::UIButton::update(double mouseX, double mouseY, bool mousePressed)
     }
 }
 
-void engine::UIButton::draw()
+void engine::UIButton::draw(Renderer& renderer)
 {
     if (!m_isEnabled)
         return;
-
-    if (!m_rect.getRectShader()->isValid() || !m_text.getTextShader()->isValid()) {
-        return;
-    }
 
     if (m_VAO == 0 || m_VBO == 0) {
         return;
@@ -82,22 +78,14 @@ void engine::UIButton::draw()
     else if (m_hovered)
         currentColor = &m_hoverColor;
 
-    m_rect.draw(
-        m_position,
-        m_size,
-        0.0f,
-        *currentColor,
-        m_borderColor,
-        m_borderThickness,
-        m_borderRadius
-    );
+    m_rect.draw(renderer, m_position, m_size, 0.0f, *currentColor, m_borderColor, m_borderThickness, m_borderRadius);
 
     int width, height;
     glfwGetWindowSize(m_window, &width, &height);
 
     // Text(centered)
     glm::vec2 textPos = getCenteredTextPosition();
-    m_text.draw(m_label, textPos.x, height - textPos.y, 1.0f, m_textColor);
+    m_text.draw(renderer, m_label, textPos.x, height - textPos.y, 1.0f, m_textColor);
 }
 
 glm::vec2 engine::UIButton::getCenteredTextPosition() const
@@ -114,6 +102,8 @@ glm::vec2 engine::UIButton::getCenteredTextPosition() const
         m_position.x + (m_size.x - textWidth) * 0.5f,
         m_position.y + (m_size.y + textHeight) * 0.5f // Adjust for baseline
     };
+
+    return glm::vec2();
 }
 
 bool engine::UIButton::isMouseInside(double mouseX, double mouseY) const

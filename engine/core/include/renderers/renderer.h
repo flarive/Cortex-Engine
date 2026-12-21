@@ -17,6 +17,12 @@
 #include "../misc/skybox.h"
 
 #include "../textures/cubemap_texture_payload.h"
+#include "../ui/font_data.h"
+#include "../ui/rect_data.h"
+
+#include "../backends/opengl/opengl_skybox_gpu_resource.h"
+#include "../backends/opengl/opengl_font_gpu_resource.h"
+
 
 #include "../debug/debug_plane_grid.h"
 
@@ -70,6 +76,10 @@ namespace engine
 		std::unique_ptr<Shader> depthMapToQuadShader{}; // for depth map texture debugging purposes
 		std::unique_ptr<Shader> cubeFaceDebugShader{}; // for depth map cube map textures debugging purposes
 
+
+		std::unique_ptr<Shader> uiTextShader{};
+		std::unique_ptr<Shader> uiRectShader{};
+
 		
 		Renderer(GLFWwindow* window, RenderMethod method);
 		virtual ~Renderer();
@@ -104,14 +114,16 @@ namespace engine
 		virtual void renderTerrain(Terrain& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) = 0;
 		
 		
+		virtual void renderFont(const FontData& fontData, const std::shared_ptr<FontGPUResource>& gpuResource, const std::string& text,	float x, float y, float scale, const Color& color, int viewportWidth, int viewportHeight) = 0;
 		
-
+		// upload textures
 		virtual void uploadMeshTextures(Mesh& mesh) = 0;
 		virtual void uploadPrimitiveTextures(Primitive& primitive) = 0;
-
 		virtual void uploadEditorTexture(Texture& texture) = 0;
-		virtual std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapTexturePayload& payload) = 0;
 
+		virtual std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapTexturePayload& payload) = 0;
+		virtual std::shared_ptr<FontGPUResource> uploadFont(const FontData& fontData) = 0;
+		virtual std::shared_ptr<RectGPUResource> uploadRect(const RectData& rectData) = 0;
 
 		virtual void clean() = 0;
 
@@ -142,30 +154,6 @@ namespace engine
 
 		
 
-
-
-
-
-		//// bloom
-		//GLuint m_bloomBrightTexture = 0;
-
-		//GLuint m_pingPongFBO[2]{};
-		//GLuint m_pingPongColorBuffer[2]{};
-
-		//GLuint m_bloomFBO = 0;
-		//GLuint m_finalBloomTexture = 0;
-
-
-		//GLuint irradianceMap{};
-		//GLuint prefilterMap{};
-		//GLuint brdfLUTTexture{};
-		//GLuint envCubemap{};
-
-		//// for area lights
-		//GLuint LTC1Map{};
-		//GLuint LTC2Map{};
-
-		
 
 		unsigned short m_spotLightCount{};
 		unsigned short m_dirLightCount{};

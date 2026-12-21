@@ -304,6 +304,12 @@
     <Filter Include="sources\core\renderers\vulkan">
       <UniqueIdentifier>{fce9c5c6-5a95-41c8-9c24-a9e7f925ba4d}</UniqueIdentifier>
     </Filter>
+    <Filter Include="sources\core\ui\misc">
+      <UniqueIdentifier>{01526067-2eb6-4e57-b0c4-f8f48844e3f0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="headers\core\ui\misc">
+      <UniqueIdentifier>{481c85e9-f0d8-4793-8d06-33657640adcc}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="core\src\lights\directional_light.cpp">
@@ -711,6 +717,9 @@
     <ClCompile Include="core\src\renderers\vulkan\vulkan_phong_renderer.cpp">
       <Filter>sources\core\renderers\vulkan</Filter>
     </ClCompile>
+    <ClCompile Include="core\src\ui\font_loader.cpp">
+      <Filter>sources\core\ui\misc</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="core\include\lights\spot_light.h">
@@ -760,9 +769,6 @@
     </ClInclude>
     <ClInclude Include="..\libs\imgui\backends\imgui_impl_glfw.h">
       <Filter>sources\imgui\backends</Filter>
-    </ClInclude>
-    <ClInclude Include="core\include\character.h">
-      <Filter>headers\core</Filter>
     </ClInclude>
     <ClInclude Include="core\include\common_defines.h">
       <Filter>headers\core</Filter>
@@ -1210,6 +1216,24 @@
     </ClInclude>
     <ClInclude Include="core\include\textures\cubemap_texture_payload.h">
       <Filter>headers\core\textures</Filter>
+    </ClInclude>
+    <ClInclude Include="core\include\ui\font_data.h">
+      <Filter>headers\core\ui\misc</Filter>
+    </ClInclude>
+    <ClInclude Include="core\include\ui\font_loader.h">
+      <Filter>headers\core\ui\misc</Filter>
+    </ClInclude>
+    <ClInclude Include="core\include\ui\glyph_data.h">
+      <Filter>headers\core\ui\misc</Filter>
+    </ClInclude>
+    <ClInclude Include="core\include\backends\font_gpu_resource.h">
+      <Filter>headers\core\backends</Filter>
+    </ClInclude>
+    <ClInclude Include="core\include\backends\opengl\opengl_font_gpu_resource.h">
+      <Filter>headers\core\backends\opengl</Filter>
+    </ClInclude>
+    <ClInclude Include="core\include\ui\rect_data.h">
+      <Filter>headers\core\ui\misc</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

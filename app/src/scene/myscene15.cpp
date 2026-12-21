@@ -221,7 +221,7 @@ void MyScene15::init()
     getEntityManager().addChild(entityCube);
 
 
-    textFPSCount.setup(getApp()->window, FONT_PATH, 20);
+    /*textFPSCount.setup(getApp()->window, FONT_PATH, 20);
 
     textPolyCount.setup(getApp()->window, FONT_PATH, 20);
     textMeshCount.setup(getApp()->window, FONT_PATH, 20);
@@ -234,7 +234,7 @@ void MyScene15::init()
     textDecrease.setup(getApp()->window, FONT_PATH, 18);
     textParallaxIntensity.setup(getApp()->window, FONT_PATH, 18);
 
-    textCurrentRenderer.setup(getApp()->window, FONT_PATH, 18);
+    textCurrentRenderer.setup(getApp()->window, FONT_PATH, 18);*/
 }
 
 
@@ -289,7 +289,7 @@ void MyScene15::update(std::unique_ptr<Shader>& shader)
 void MyScene15::updateUI()
 {
     // render HUD / UI
-    textFPSCount.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
+    /*textFPSCount.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
 
     textPolyCount.draw(format("{} polys", polycount), getApp()->width - 250.0f, 25.0f, 1.0f, Colors::White);
     textMeshCount.draw(format("{} meshes", meshcount), getApp()->width - 450.0f, 25.0f, 1.0f, Colors::White);
@@ -313,7 +313,7 @@ void MyScene15::updateUI()
     else
     {
         textCurrentRenderer.draw(format("Renderer : {}", "PBR"), getApp()->width - 200.0f, getApp()->height - 220.0f, 1.0f, Colors::Green);
-    }
+    }*/
 }
 
 void MyScene15::incrementParallaxIntensity(float intensity)
@@ -345,18 +345,18 @@ void MyScene15::incrementParallaxIntensity(float intensity)
 void MyScene15::clean()
 {
     // clean up any resources
-    textFPSCount.clean();
-    textPolyCount.clean();
-    textMeshCount.clean();
-    textPrimitiveCount.clean();
-    textDrawnCount.clean();
-    textTotalCount.clean();
+    //textFPSCount.clean();
+    //textPolyCount.clean();
+    //textMeshCount.clean();
+    //textPrimitiveCount.clean();
+    //textDrawnCount.clean();
+    //textTotalCount.clean();
 
-    textIncrease.clean();
-    textDecrease.clean();
-    textParallaxIntensity.clean();
+    //textIncrease.clean();
+    //textDecrease.clean();
+    //textParallaxIntensity.clean();
 
-    textCurrentRenderer.clean();
+    //textCurrentRenderer.clean();
 }
 
 MyScene15::~MyScene15()

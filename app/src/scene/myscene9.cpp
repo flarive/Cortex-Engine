@@ -86,30 +86,30 @@ void MyScene9::init()
 
 
 
-    ourText.setup(getApp()->window, FONT_PATH, 28);
-    ourText2.setup(getApp()->window, FONT_PATH, 28);
-    ourSprite.setup(getApp()->window, "textures/awesomeface.png");
-    textMeshCount.setup(getApp()->window, FONT_PATH, 28);
-    rect.setup(getApp()->window);
+    //ourText.setup(getApp()->window, FONT_PATH, 28);
+    //ourText2.setup(getApp()->window, FONT_PATH, 28);
+    //ourSprite.setup(getApp()->window, "textures/awesomeface.png");
+    //textMeshCount.setup(getApp()->window, FONT_PATH, 28);
+    //rect.setup(getApp()->window);
 
-    button.setup(getApp()->window, FONT_PATH, 16);
-    button.setPosition({ 400, 100 });
-    button.setSize({ 100, 50 });
-    button.setText("GOOO");
-    button.setTextColor(Colors::White);
-    button.setBorderThickness(1.0f);
+    //button.setup(getApp()->window, FONT_PATH, 16);
+    //button.setPosition({ 400, 100 });
+    //button.setSize({ 100, 50 });
+    //button.setText("GOOO");
+    //button.setTextColor(Colors::White);
+    //button.setBorderThickness(1.0f);
 
-    button.setColors(
-        Color(0.0f, 0.0f, 0.0f, 0.9f),
-        Color(1.0f, 0.3f, 0.3f, 1.0f),
-        Color(0.1f, 0.1f, 1.0f, 1.0f),
-        Color(1.0f, 1.0f, 1.0f, 1.0f)
-    );
+    //button.setColors(
+    //    Color(0.0f, 0.0f, 0.0f, 0.9f),
+    //    Color(1.0f, 0.3f, 0.3f, 1.0f),
+    //    Color(0.1f, 0.1f, 1.0f, 1.0f),
+    //    Color(1.0f, 1.0f, 1.0f, 1.0f)
+    //);
 
 
-    button.onClick([this]{
-        std::cout << "Button clicked!\n";
-        });
+    //button.onClick([this]{
+    //    std::cout << "Button clicked!\n";
+    //    });
 }
 
 void MyScene9::onInputUpdate()
@@ -149,7 +149,7 @@ void MyScene9::framebuffer_size_callback(int newWidth, int newHeight)
 {
     Scene::framebuffer_size_callback(newWidth, newHeight);
 
-    ourText.setup(getApp()->window, FONT_PATH, 28);
+    //ourText.setup(getApp()->window, FONT_PATH, 28);
 }
 
 void MyScene9::update(std::unique_ptr<Shader>& shader)
@@ -160,29 +160,29 @@ void MyScene9::update(std::unique_ptr<Shader>& shader)
 void MyScene9::updateUI()
 {
     // render HUD / UI
-    ourText.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
-    ourText2.draw(format("{} polys", polycount), getApp()->width - 250.0f, 25.0f, 1.0f, Colors::White);
-    rect.draw(glm::vec2(50, 50), glm::vec2(300, 120), 0.0f, Color(0.0f, 0.0f, 0.0f, 0.5f), Colors::White, 0.02f);
-    ourSprite.draw(vec2(50, 50), vec2(50.0f), 0.0f, Colors::White);
-    textMeshCount.draw(format("{} meshes", meshcount), getApp()->width - 450.0f, 25.0f, 1.0f, Colors::White);
+    //ourText.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
+    //ourText2.draw(format("{} polys", polycount), getApp()->width - 250.0f, 25.0f, 1.0f, Colors::White);
+    //rect.draw(glm::vec2(50, 50), glm::vec2(300, 120), 0.0f, Color(0.0f, 0.0f, 0.0f, 0.5f), Colors::White, 0.02f);
+    //ourSprite.draw(vec2(50, 50), vec2(50.0f), 0.0f, Colors::White);
+    //textMeshCount.draw(format("{} meshes", meshcount), getApp()->width - 450.0f, 25.0f, 1.0f, Colors::White);
 
 
-    double mouseX, mouseY;
-    glfwGetCursorPos(getApp()->window, &mouseX, &mouseY);
+    //double mouseX, mouseY;
+    //glfwGetCursorPos(getApp()->window, &mouseX, &mouseY);
 
-    bool mousePressed = glfwGetMouseButton(getApp()->window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+    //bool mousePressed = glfwGetMouseButton(getApp()->window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
 
-    button.update(mouseX, mouseY, mousePressed);
-    button.draw();
+    //button.update(mouseX, mouseY, mousePressed);
+    //button.draw();
 }
 
 void MyScene9::clean()
 {
     // clean up any resources
-    ourText.clean();
-    ourText2.clean();
-    ourSprite.clean();
-    textMeshCount.clean();
+    //ourText.clean();
+    //ourText2.clean();
+    //ourSprite.clean();
+    //textMeshCount.clean();
 }
 
 MyScene9::~MyScene9()

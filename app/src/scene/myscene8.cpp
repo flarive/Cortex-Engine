@@ -164,7 +164,7 @@ void MyScene8::init()
 
 
 
-    ourText.setup(getApp()->window, FONT_PATH, 20);
+    //ourText.setup(getApp()->window, FONT_PATH, 20);
 }
 
 
@@ -177,7 +177,7 @@ void MyScene8::framebuffer_size_callback(int newWidth, int newHeight)
 {
     Scene::framebuffer_size_callback(newWidth, newHeight);
 
-    ourText.setup(getApp()->window, FONT_PATH, 20);
+    //ourText.setup(getApp()->window, FONT_PATH, 20);
 }
 
 void MyScene8::update(std::unique_ptr<Shader>& shader)
@@ -195,7 +195,7 @@ void MyScene8::clean()
 {
     // clean up any resources
     ourSkybox.clean();
-    ourText.clean();
+    //ourText.clean();
 }
 
 void MyScene8::drawScene(std::unique_ptr<Shader>& shader)
@@ -206,7 +206,7 @@ void MyScene8::drawScene(std::unique_ptr<Shader>& shader)
 void MyScene8::drawUI()
 {
     // render HUD / UI
-    ourText.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
+    //ourText.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
 }
 
 MyScene8::~MyScene8()

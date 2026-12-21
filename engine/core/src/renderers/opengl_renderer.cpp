@@ -1,6 +1,7 @@
 #include "../../include/renderers/opengl_renderer.h"
 
-
+#include <memory>
+#include <cstddef>
 
 engine::OpenGLRenderer::OpenGLRenderer(GLFWwindow* window, RenderMethod method)
     : Renderer(window, method)
@@ -39,7 +40,7 @@ void engine::OpenGLRenderer::loadShaders()
     m_outlineColorShader = std::make_unique<OpenGLShader>("outline");
     m_outlineColorShader->init("shaders/debug/stencil_testing.vert", "shaders/debug/stencil_testing.frag");
 
-    // Bloom shaders
+    // Post process bloom shaders
     m_bloomBrightExtractionShader = std::make_unique<OpenGLShader>("brightExtraction");
     m_bloomBrightExtractionShader->init("shaders/postfx/bloom_bright_extraction.vert", "shaders/postfx/bloom_bright_extraction.frag");
 
@@ -48,6 +49,15 @@ void engine::OpenGLRenderer::loadShaders()
 
     m_bloomFinalShader = std::make_unique<OpenGLShader>("bloomFinal");
     m_bloomFinalShader->init("shaders/postfx/bloom_combine_final.vert", "shaders/postfx/bloom_combine_final.frag");
+
+
+    // UI
+    uiTextShader = std::make_unique<OpenGLShader>("UITextShader");
+    uiTextShader->init("shaders/ui/text.vert", "shaders/ui/text.frag");
+
+    uiRectShader = std::make_unique<OpenGLShader>("UIRectShader");
+    uiRectShader->init("shaders/ui/rectangle.vert", "shaders/ui/rectangle.frag");
+    
 
     Renderer::loadShaders();
 }
@@ -1182,6 +1192,318 @@ std::shared_ptr<engine::SkyboxGPUResource> engine::OpenGLRenderer::uploadSkybox(
     return resource;
 }
 
+std::shared_ptr<engine::FontGPUResource> engine::OpenGLRenderer::uploadFont(const engine::FontData& fontData)
+{
+    if (fontData.glyphs.empty())
+    {
+        logger.error("OpenGLRenderer::uploadFont: No glyphs to upload");
+        return nullptr;
+    }
+
+    auto resource = std::make_shared<OpenGLFontGPUResource>();
+
+    // Save OpenGL state
+    GLint previousVAO = 0;
+    GLint previousVBO = 0;
+    GLint previousTexture = 0;
+    GLint previousUnpackAlignment = 0;
+    GLint previousUnpackBuffer = 0;
+
+    glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previousVAO);
+    glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &previousVBO);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+    glGetIntegerv(GL_UNPACK_ALIGNMENT, &previousUnpackAlignment);
+    glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &previousUnpackBuffer);
+
+    const auto restoreState = [&]()
+        {
+            glBindVertexArray(static_cast<GLuint>(previousVAO));
+            glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(previousVBO));
+            glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER,
+                static_cast<GLuint>(previousUnpackBuffer));
+            glPixelStorei(GL_UNPACK_ALIGNMENT, previousUnpackAlignment);
+        };
+
+    // Remove stale GL errors so upload validation is meaningful.
+    while (glGetError() != GL_NO_ERROR)
+    {
+    }
+
+    // FreeType glyph bitmaps use tightly packed grayscale pixels.
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+    // Ensure glTexImage2D reads from CPU memory, not a PBO offset.
+    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+
+    // -----------------------------------
+    // Upload glyph textures
+    // -----------------------------------
+
+    for (const auto& [character, glyph] : fontData.glyphs)
+    {
+        const int width = glyph.size.x;
+        const int height = glyph.size.y;
+
+        // Whitespace can have an empty bitmap.
+        if (width <= 0 || height <= 0)
+            continue;
+
+        const size_t expectedSize = static_cast<size_t>(width) * static_cast<size_t>(height);
+
+        if (glyph.pixels.size() != expectedSize)
+        {
+            logger.error("OpenGLRenderer::uploadFont: Invalid glyph bitmap");
+
+            restoreState();
+            resource->clean();
+
+            return nullptr;
+        }
+
+        GLuint textureID = 0;
+
+        glGenTextures(1, &textureID);
+
+        if (textureID == 0)
+        {
+            logger.error("OpenGLRenderer::uploadFont: Failed to generate glyph texture");
+
+            restoreState();
+            resource->clean();
+
+            return nullptr;
+        }
+
+        // Register ownership immediately for cleanup on failure.
+        resource->glyphTextures.emplace(character, textureID);
+
+        glBindTexture(GL_TEXTURE_2D, textureID);
+
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, width, height, 0, GL_RED, GL_UNSIGNED_BYTE, glyph.pixels.data());
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR
+        );
+
+        const GLenum error = glGetError();
+
+        if (error != GL_NO_ERROR)
+        {
+            logger.error("OpenGLRenderer::uploadFont: Failed to upload glyph");
+
+            restoreState();
+            resource->clean();
+
+            return nullptr;
+        }
+    }
+
+    // -----------------------------------
+    // Create VAO / VBO
+    // -----------------------------------
+
+    glGenVertexArrays(1, &resource->VAO);
+    glGenBuffers(1, &resource->VBO);
+
+    if (resource->VAO == 0 || resource->VBO == 0)
+    {
+        logger.error("OpenGLRenderer::uploadFont: Failed to create VAO/VBO");
+
+        restoreState();
+        resource->clean();
+
+        return nullptr;
+    }
+
+    glBindVertexArray(resource->VAO);
+
+    glBindBuffer(GL_ARRAY_BUFFER, resource->VBO);
+
+    // Six vertices, four floats per vertex:
+    // position.xy + textureCoordinates.xy
+    constexpr GLsizeiptr bufferSize = 6 * 4 * sizeof(float);
+    glBufferData(GL_ARRAY_BUFFER, bufferSize, nullptr, GL_DYNAMIC_DRAW);
+
+    glEnableVertexAttribArray(0);
+
+    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
+
+    const GLenum error = glGetError();
+
+    // Restore state before returning.
+    restoreState();
+
+    if (error != GL_NO_ERROR)
+    {
+        logger.error("OpenGLRenderer::uploadFont: Failed to initialize glyph geometry");
+        resource->clean();
+        return nullptr;
+    }
+
+    return resource;
+}
+
+std::shared_ptr<engine::RectGPUResource> engine::OpenGLRenderer::uploadRect(const engine::RectData& rectData)
+{
+    return nullptr;
+}
+
+void engine::OpenGLRenderer::renderFont(const engine::FontData& fontData, const std::shared_ptr<engine::FontGPUResource>& gpuResource, const std::string& text, float x, float y, float scale, const engine::Color& color, int viewportWidth, int viewportHeight)
+{
+    if (text.empty())
+        return;
+
+    if (!gpuResource)
+    {
+        logger.error("OpenGLRenderer::renderFont: Invalid GPU resource");
+        return;
+    }
+
+    if (scale <= 0.0f)
+    {
+        logger.error("OpenGLRenderer::renderFont: Invalid scale");
+        return;
+    }
+
+    if (viewportWidth <= 0 || viewportHeight <= 0)
+    {
+        logger.error("OpenGLRenderer::renderFont: Invalid viewport width or height");
+        return;
+    }
+
+    if (!uiTextShader || !uiTextShader->isValid())
+    {
+        logger.error("OpenGLRenderer::renderFont: Invalid shader");
+        return;
+    }
+
+    auto resource = std::dynamic_pointer_cast<OpenGLFontGPUResource>(gpuResource);
+    if (!resource)
+    {
+        logger.error("OpenGLRenderer::renderFont: Invalid GPU font resource");
+        return;
+    }
+
+    if (resource->VAO == 0 || resource->VBO == 0)
+    {
+        logger.error("OpenGLRenderer::renderFont: Invalid GPU VAO/VBO resource");
+        return;
+    }
+
+    // Configure rendering state
+    OpenGLHelper::enableBlending();
+    OpenGLHelper::blend();
+
+    // Text is rendered as a screen-space overlay.
+    OpenGLHelper::disableDepthTest();
+    OpenGLHelper::disableFaceCulling();
+
+    // Use the glyph texture's own sampling parameters.
+    glBindSampler(0, 0);
+
+    // Configure text shader
+    glm::mat4 projection = glm::ortho(0.0f, static_cast<float>(viewportWidth), 0.0f, static_cast<float>(viewportHeight));
+    
+    uiTextShader->use();
+    uiTextShader->setInt("text", 0);
+    uiTextShader->setMat4("projection", projection);
+    uiTextShader->setVec3("textColor", glm::vec3(color.r, color.g, color.b));
+
+    // Texture unit 0
+    // Assumes text sampler is assigned to unit 0.
+    glActiveTexture(GL_TEXTURE0);
+
+    // Bind font geometry
+    glBindVertexArray(resource->VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, resource->VBO);
+
+    // Render characters
+    for (unsigned char c : text)
+    {
+        const char32_t character = static_cast<char32_t>(c);
+
+        // Find glyph metrics
+        const auto glyphIt = fontData.glyphs.find(character);
+
+        if (glyphIt == fontData.glyphs.end())
+            continue;
+
+        const engine::GlyphData& glyph = glyphIt->second;
+
+        // Glyph advance is stored in 1/64 pixel units.
+        const float advance = (static_cast<float>(glyph.advance) / 64.0f) * scale;
+
+        // Skip rendering glyphs without a visible bitmap.
+        // Spaces still advance the cursor.
+        if (glyph.size.x <= 0 || glyph.size.y <= 0)
+        {
+            x += advance;
+            continue;
+        }
+
+        // Find the uploaded OpenGL glyph texture
+        const auto textureIt = resource->glyphTextures.find(character);
+        if (textureIt == resource->glyphTextures.end())
+        {
+            x += advance;
+            continue;
+        }
+
+        const GLuint textureID = textureIt->second;
+
+        if (textureID == 0)
+        {
+            x += advance;
+            continue;
+        }
+
+        // Calculate glyph quad
+        const float xpos = x + static_cast<float>(glyph.bearing.x) * scale;
+        const float ypos = y - static_cast<float>(glyph.size.y - glyph.bearing.y) * scale;
+
+        const float w = static_cast<float>(glyph.size.x) * scale;
+        const float h = static_cast<float>(glyph.size.y) * scale;
+
+        // CCW winding, matching the original UIText implementation.
+        // Each vertex contains:
+        // x, y, u, v
+        const float vertices[6][4] =
+        {
+            { xpos,     ypos + h, 0.0f, 0.0f },
+            { xpos,     ypos,     0.0f, 1.0f },
+            { xpos + w, ypos,     1.0f, 1.0f },
+
+            { xpos,     ypos + h, 0.0f, 0.0f },
+            { xpos + w, ypos,     1.0f, 1.0f },
+            { xpos + w, ypos + h, 1.0f, 0.0f }
+        };
+
+        // -----------------------------------
+        // Bind glyph texture
+        // -----------------------------------
+        glBindTexture(GL_TEXTURE_2D, textureID);
+
+        // -----------------------------------
+        // Update dynamic VBO
+        // -----------------------------------
+        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+
+        // -----------------------------------
+        // Draw character
+        // -----------------------------------
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+
+        // Advance cursor
+        x += advance;
+    }
+
+    glBindVertexArray(0);
+}
+
 std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTexture(const engine::TextureData& textureData)
 {
     /*auto checkGLError = [&](const char* operation)
@@ -1203,9 +1525,6 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
 
             return failed;
         };*/
-
-
-
     
     
     if (textureData.pixels.empty() && textureData.ktxTexture == nullptr)

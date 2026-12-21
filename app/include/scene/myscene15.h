@@ -13,23 +13,23 @@ private:
     const string FONT_PATH{ "fonts/Antonio-Regular.ttf" };
 
 
-    UIText textFPSCount{};
+    //UIText textFPSCount{};
 
 
 
-    UIText textPolyCount{};
-    UIText textMeshCount{};
-    UIText textPrimitiveCount{};
+    //UIText textPolyCount{};
+    //UIText textMeshCount{};
+    //UIText textPrimitiveCount{};
 
 
-    UIText textDrawnCount{};
-    UIText textTotalCount{};
+    //UIText textDrawnCount{};
+    //UIText textTotalCount{};
 
-    UIText textIncrease{};
-    UIText textDecrease{};
-    UIText textParallaxIntensity{};
+    //UIText textIncrease{};
+    //UIText textDecrease{};
+    //UIText textParallaxIntensity{};
 
-    UIText textCurrentRenderer{};
+    //UIText textCurrentRenderer{};
 
     
 

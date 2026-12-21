@@ -96,7 +96,7 @@ void MyScene5::init()
     entityBuddha->addComponent<ModelComponent>(buddhaModel);
     getEntityManager().addChild(entityBuddha);
 
-    ourText.setup(getApp()->window, FONT_PATH, 28);
+    //ourText.setup(getApp()->window, FONT_PATH, 28);
 }
 
 
@@ -109,7 +109,7 @@ void MyScene5::framebuffer_size_callback(int newWidth, int newHeight)
 {
     Scene::framebuffer_size_callback(newWidth, newHeight);
 
-    ourText.setup(getApp()->window, FONT_PATH, 28);
+    //ourText.setup(getApp()->window, FONT_PATH, 28);
 }
 
 void MyScene5::update(std::unique_ptr<Shader>& shader)
@@ -126,7 +126,7 @@ void MyScene5::updateUI()
 void MyScene5::clean()
 {
     // clean up any resources
-    ourText.clean();
+    //ourText.clean();
 }
 
 void MyScene5::drawScene(std::unique_ptr<Shader>& shader)
@@ -147,7 +147,7 @@ void MyScene5::drawScene(std::unique_ptr<Shader>& shader)
 void MyScene5::drawUI()
 {
     // render HUD / UI
-    ourText.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
+    //ourText.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
 }
 
 MyScene5::~MyScene5()

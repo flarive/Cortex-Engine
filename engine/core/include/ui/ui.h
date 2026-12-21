@@ -9,6 +9,8 @@
 #include "../shaders/shader.h"
 #include "../shaders/opengl_shader.h"
 
+#include "../renderers/renderer.h"
+
 #include <glm/glm.hpp>
 
 namespace engine

@@ -9,10 +9,9 @@
 #include "../backends/opengl/opengl_mesh_gpu_resource.h"
 #include "../backends/opengl/opengl_particle_gpu_resource.h"
 #include "../backends/opengl/opengl_terrain_gpu_resource.h"
-
 #include "../backends/opengl/opengl_texture_gpu_resource.h"
-
 #include "../backends/opengl/opengl_skybox_gpu_resource.h"
+#include "../backends/opengl/opengl_font_gpu_resource.h"
 
 
 
@@ -41,13 +40,16 @@ namespace engine
 		void renderParticleSystem(ParticleSystem& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, const glm::mat4& projection, const glm::mat4& view) override;
 		void renderTerrain(Terrain& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) override;
 		
+		void renderFont(const FontData& fontData, const std::shared_ptr<FontGPUResource>& gpuResource, const std::string& text, float x, float y, float scale, const Color& color, int viewportWidth, int viewportHeight) override;
 
 		void uploadMeshTextures(Mesh& mesh) override;
 		void uploadPrimitiveTextures(Primitive& primitive) override;
-		
-
 		void uploadEditorTexture(Texture& texture) override;
+
 		std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapTexturePayload& payload) override;
+		
+		std::shared_ptr<FontGPUResource> uploadFont(const FontData& fontData) override;
+		std::shared_ptr<RectGPUResource> uploadRect(const RectData& rectData) override;
 
 		void initColorFramebuffer(int width, int height) override;
 		

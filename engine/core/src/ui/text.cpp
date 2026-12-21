@@ -1,10 +1,11 @@
 #include "../../include/ui/text.h"
 
-#include "../../include/managers/filesystem_manager.h"
+#include "../../include/ui/font_loader.h"
 
+#include "../../include/managers/filesystem_manager.h"
 #include "../../include/managers/log_manager.h"
 
-std::unique_ptr<engine::Shader> engine::UIText::m_textShader; // Define the static member
+#include "../../include/renderers/renderer.h"
 
 
 engine::UIText::UIText()
@@ -12,212 +13,88 @@ engine::UIText::UIText()
     logger.trace("UIText constructor called");
 }
 
-void engine::UIText::setup(GLFWwindow* window, const std::string& fontPath, int fontSize)
+void engine::UIText::setup(GLFWwindow* window, Renderer& renderer, const std::string& fontPath, int fontSize)
 {
     m_window = window;
 
-    int width{ 0 }, height{ 0 };
-    glfwGetWindowSize(m_window, &width, &height);
+    // Release previously loaded resources if setup is called again.
+    clean();
 
-    if (!m_textShader)
+    // Resolve font path
+    const std::string resolvedPath = FileSystemManager::getPath(fontPath);
+
+    if (resolvedPath.empty())
     {
-        m_textShader = std::make_unique<OpenGLShader>("UITextShader");
-
-        if (!m_textShader->isInitialized())
-            m_textShader->init("shaders/ui/text.vert", "shaders/ui/text.frag");
+        logger.error("UIText: Invalid font path: {}", fontPath);
+        return;
     }
 
-    glm::mat4 projection2 = glm::ortho(0.0f, static_cast<float>(width), 0.0f, static_cast<float>(height));
-    m_textShader->use();
-    m_textShader->setMat4("projection", projection2);
-
-    // FreeType
-    // --------
-    FT_Library ft;
-    // All functions return a value different than 0 whenever an error occurred
-    if (FT_Init_FreeType(&ft))
+    // Load font into CPU memory
+    auto fontData = FontLoader::loadFont(resolvedPath, fontSize);
+    if (!fontData)
     {
-        std::cout << "ERROR::FREETYPE: Could not init FreeType Library" << std::endl;
-        exit(EXIT_FAILURE);
+        logger.error("UIText: Failed to load font: {}", fontPath);
+        return;
     }
 
-    // find path to font
-    std::string font_name = FileSystemManager::getPath(fontPath);
-    if (font_name.empty())
-    {
-        std::cout << "ERROR::FREETYPE: Failed to load font_name" << std::endl;
-        exit(EXIT_FAILURE);
-    }
+    // Store CPU font data
+    m_fontData = std::move(*fontData);
 
-    // load font as face
-    FT_Face face;
-    if (FT_New_Face(ft, font_name.c_str(), 0, &face)) {
-        std::cout << "ERROR::FREETYPE: Failed to load font" << std::endl;
-        exit(EXIT_FAILURE);
-    }
-    else {
-        // set size to load glyphs as
-        FT_Set_Pixel_Sizes(face, 0, fontSize);
-
-        // disable byte-alignment restriction
-        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-        // load first 128 characters of ASCII set
-        for (unsigned char c = 0; c < 128; c++)
-        {
-            // Load character glyph 
-            if (FT_Load_Char(face, c, FT_LOAD_RENDER))
-            {
-                std::cout << "ERROR::FREETYTPE: Failed to load Glyph" << std::endl;
-                continue;
-            }
-            // generate texture
-            unsigned int texture;
-            glGenTextures(1, &texture);
-            glBindTexture(GL_TEXTURE_2D, texture);
-            glTexImage2D(
-                GL_TEXTURE_2D,
-                0,
-                GL_RED,
-                face->glyph->bitmap.width,
-                face->glyph->bitmap.rows,
-                0,
-                GL_RED,
-                GL_UNSIGNED_BYTE,
-                face->glyph->bitmap.buffer
-            );
-            // set texture options
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            // now store character for later use
-            Character character = {
-                texture,
-                glm::ivec2(face->glyph->bitmap.width, face->glyph->bitmap.rows),
-                glm::ivec2(face->glyph->bitmap_left, face->glyph->bitmap_top),
-                static_cast<unsigned int>(face->glyph->advance.x)
-            };
-            m_characters.insert(std::pair<char, Character>(c, character));
-        }
-        glBindTexture(GL_TEXTURE_2D, 0);
-    }
-    // destroy FreeType once we're finished
-    FT_Done_Face(face);
-    FT_Done_FreeType(ft);
-
-
-    // configure VAO/VBO for texture quads
-    // -----------------------------------
-    glGenVertexArrays(1, &m_VAO);
-    glGenBuffers(1, &m_VBO);
-    glBindVertexArray(m_VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4, NULL, GL_DYNAMIC_DRAW);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
+    // Upload font to GPU
+    upload(renderer);
 }
 
-// draws the model, and thus all its meshes
-// render line of text
-// -------------------
-void engine::UIText::draw(const std::string& text, float x, float y, float scale, const Color& color)
+void engine::UIText::upload(Renderer& renderer)
 {
-    if (!m_isEnabled)
-        return;
-
-    if (!m_textShader->isValid()) {
-        return;
-    }
-
-    if (m_VAO == 0 || m_VBO == 0) {
+    if (m_fontData.glyphs.empty())
+    {
+        logger.error("UIText: Cannot upload empty font");
         return;
     }
-    
-    int width{ 0 };
-    int height{ 0 };
+
+    m_gpuResource = renderer.uploadFont(m_fontData);
+
+    if (!m_gpuResource)
+    {
+        logger.error("UIText: Failed to upload font to GPU");
+        return;
+    }
+}
+
+void engine::UIText::draw(Renderer& renderer, const std::string& text, float x, float y, float scale, const Color& color)
+{
+    if (!m_isEnabled || !m_gpuResource || !m_window)
+        return;
+
+    int width{0}, height{0};
     glfwGetWindowSize(m_window, &width, &height);
 
-    // activate corresponding render state	
-    m_textShader->use();
-
-    // update for fullscreen toggle
-    glm::mat4 projection = glm::ortho(0.0f, static_cast<float>(width), 0.0f, static_cast<float>(height));
-    m_textShader->setMat4("projection", projection);
-    m_textShader->setVec3("textColor", glm::vec3(color.r, color.g, color.b));
-
-    glActiveTexture(GL_TEXTURE0);
-
-    // Send to GPU
-    glBindVertexArray(m_VAO);
-
-    OpenGLHelper::enableBlending();
-    OpenGLHelper::setBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-    // iterate through all characters
-    std::string::const_iterator c;
-    for (c = text.begin(); c != text.end(); c++)
-    {
-        Character ch = m_characters[*c];
-
-        float xpos = x + ch.Bearing.x * scale;
-        float ypos = y - (ch.Size.y - ch.Bearing.y) * scale;
-
-        float w = ch.Size.x * scale;
-        float h = ch.Size.y * scale;
-        // update VBO for each character
-        float vertices[6][4] = {
-            { xpos,     ypos + h,   0.0f, 0.0f },
-            { xpos,     ypos,       0.0f, 1.0f },
-            { xpos + w, ypos,       1.0f, 1.0f },
-
-            { xpos,     ypos + h,   0.0f, 0.0f },
-            { xpos + w, ypos,       1.0f, 1.0f },
-            { xpos + w, ypos + h,   1.0f, 0.0f }
-        };
-        // render glyph texture over quad
-        glBindTexture(GL_TEXTURE_2D, ch.TextureID);
-        // update content of VBO memory
-        glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices); // be sure to use glBufferSubData and not glBufferData
-
-        glBindBuffer(GL_ARRAY_BUFFER, 0);
-        // render quad
-        glDrawArrays(GL_TRIANGLES, 0, 6);
-        // now advance cursors for next glyph (note that advance is number of 1/64 pixels)
-        x += (ch.Advance >> 6) * scale; // bitshift by 6 to get value in pixels (2^6 = 64 (divide amount of 1/64th pixels by 64 to get amount of pixels))
-    }
-    glBindVertexArray(0);
-    glBindTexture(GL_TEXTURE_2D, 0);
+    renderer.renderFont(m_fontData, m_gpuResource, text, x, y, scale, color, width, height);
 }
 
 glm::vec3 engine::UIText::measure(const std::string& text, float scale) const
 {
     float width = 0.0f;
     float maxHeight = 0.0f;
-    float maxBearingY = 0.0f; // Track the maximum bearing.y
+    float maxBearingY = 0.0f;
 
-    for (char c : text)
+    for (unsigned char c : text)
     {
-        auto it = m_characters.find(c);
-        if (it == m_characters.end())
+        const auto it = m_fontData.glyphs.find(static_cast<char32_t>(c));
+
+        if (it == m_fontData.glyphs.end())
             continue;
 
-        const Character& ch = it->second;
+        const GlyphData& glyph = it->second;
 
-        // Advance cursor (same logic as draw)
-        width += (ch.Advance >> 6) * scale;
+        // Advance cursor (same logic as renderFont)
+        width += (static_cast<float>(glyph.advance) / 64.0f) * scale;
 
-        float height = ch.Size.y * scale;
-        if (height > maxHeight)
-            maxHeight = height;
+        // Maximum glyph height
+        maxHeight = std::max(maxHeight, static_cast<float>(glyph.size.y) * scale);
 
-        // Track the maximum bearing.y
-        float bearingY = ch.Bearing.y * scale;
-        if (bearingY > maxBearingY)
-            maxBearingY = bearingY;
+        // Maximum vertical bearing
+        maxBearingY = std::max(maxBearingY, static_cast<float>(glyph.bearing.y) * scale);
     }
 
     return { width, maxHeight, maxBearingY };
@@ -225,16 +102,16 @@ glm::vec3 engine::UIText::measure(const std::string& text, float scale) const
 
 void engine::UIText::clean()
 {
-    // Delete textures
-    for (auto& pair : m_characters) {
-        glDeleteTextures(1, &pair.second.TextureID);
-    }
-    m_characters.clear();
+    // Release GPU resource ownership
+    m_gpuResource.reset();
 
-    m_textShader->clean();
+    // Release CPU font data
+    m_fontData = FontData{};
 }
 
 engine::UIText::~UIText()
 {
+    clean();
+
     logger.trace("UIText destructor called");
 }

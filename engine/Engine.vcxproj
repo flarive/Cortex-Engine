@@ -214,6 +214,7 @@
     <ClCompile Include="core\src\shaders\vulkan_shader.cpp" />
     <ClCompile Include="core\src\tools\pdh_counters.cpp" />
     <ClCompile Include="core\src\backends\opengl\opengl_helper.cpp" />
+    <ClCompile Include="core\src\ui\font_loader.cpp" />
     <ClCompile Include="editor\src\widgets\mesh_widget.cpp" />
     <ClCompile Include="editor\src\widgets\skeleton_widget.cpp" />
     <ClCompile Include="editor\src\windows\about_window.cpp" />
@@ -330,7 +331,9 @@
     <ClInclude Include="core\include\app\scene_settings.h" />
     <ClInclude Include="core\include\app\vulkan_app.h" />
     <ClInclude Include="core\include\app\vulkan_globals.h" />
+    <ClInclude Include="core\include\backends\font_gpu_resource.h" />
     <ClInclude Include="core\include\backends\mesh_gpu_resource.h" />
+    <ClInclude Include="core\include\backends\opengl\opengl_font_gpu_resource.h" />
     <ClInclude Include="core\include\backends\opengl\opengl_skybox_gpu_resource.h" />
     <ClInclude Include="core\include\backends\opengl\opengl_texture_gpu_resource.h" />
     <ClInclude Include="core\include\backends\opengl\opengl_mesh_gpu_resource.h" />
@@ -348,7 +351,8 @@
     <ClInclude Include="core\include\cameras\fly_camera.h" />
     <ClInclude Include="core\include\cameras\fps_camera.h" />
     <ClInclude Include="core\include\cameras\orbit_camera.h" />
-    <ClInclude Include="core\include\character.h" />
+    <ClInclude Include="core\include\ui\font_loader.h" />
+    <ClInclude Include="core\include\ui\glyph_data.h" />
     <ClInclude Include="core\include\common_defines.h" />
     <ClInclude Include="core\include\constants.h" />
     <ClInclude Include="core\include\debug\debug_cube.h" />
@@ -370,6 +374,8 @@
     <ClInclude Include="core\include\shaders\shader_ubo.h" />
     <ClInclude Include="core\include\shaders\vulkan_shader.h" />
     <ClInclude Include="core\include\textures\cubemap_texture_payload.h" />
+    <ClInclude Include="core\include\ui\font_data.h" />
+    <ClInclude Include="core\include\ui\rect_data.h" />
     <ClInclude Include="editor\include\widgets\mesh_widget.h" />
     <ClInclude Include="editor\include\widgets\skeleton_widget.h" />
     <ClInclude Include="editor\include\windows\about_window.h" />

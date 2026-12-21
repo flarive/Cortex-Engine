@@ -87,7 +87,7 @@ void MyScene4::init()
     entityCushion->addComponent<ModelComponent>(cushionModel);
     getEntityManager().addChild(entityCushion);
 
-    ourText.setup(getApp()->window, FONT_PATH, 28);
+    //ourText.setup(getApp()->window, FONT_PATH, 28);
 }
 
 void MyScene4::onInputUpdate()
@@ -99,7 +99,7 @@ void MyScene4::framebuffer_size_callback(int newWidth, int newHeight)
 {
     Scene::framebuffer_size_callback(newWidth, newHeight);
 
-    ourText.setup(getApp()->window, FONT_PATH, 28);
+    //ourText.setup(getApp()->window, FONT_PATH, 28);
 }
 
 void MyScene4::update(std::unique_ptr<Shader>& shader)
@@ -116,7 +116,7 @@ void MyScene4::updateUI()
 void MyScene4::clean()
 {
     // clean up any resources
-    ourText.clean();
+    //ourText.clean();
 }
 
 void MyScene4::drawScene(std::unique_ptr<Shader>& shader)
@@ -138,7 +138,7 @@ void MyScene4::drawScene(std::unique_ptr<Shader>& shader)
 void MyScene4::drawUI()
 {
     // render HUD / UI
-    ourText.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
+    //ourText.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
 }
 
 MyScene4::~MyScene4()

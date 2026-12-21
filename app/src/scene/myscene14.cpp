@@ -172,14 +172,14 @@ void MyScene14::init()
     getEntityManager().addChild(entitySphere2);
 
 
-    textFPSCount.setup(getApp()->window, FONT_PATH, 20);
+    //textFPSCount.setup(getApp()->window, FONT_PATH, 20);
 
-    textPolyCount.setup(getApp()->window, FONT_PATH, 20);
-    textMeshCount.setup(getApp()->window, FONT_PATH, 20);
-    textPrimitiveCount.setup(getApp()->window, FONT_PATH, 20);
+    //textPolyCount.setup(getApp()->window, FONT_PATH, 20);
+    //textMeshCount.setup(getApp()->window, FONT_PATH, 20);
+    //textPrimitiveCount.setup(getApp()->window, FONT_PATH, 20);
 
-    textDrawnCount.setup(getApp()->window, FONT_PATH, 20);
-    textTotalCount.setup(getApp()->window, FONT_PATH, 20);
+    //textDrawnCount.setup(getApp()->window, FONT_PATH, 20);
+    //textTotalCount.setup(getApp()->window, FONT_PATH, 20);
 }
 
 void MyScene14::onInputUpdate()
@@ -200,25 +200,25 @@ void MyScene14::update(std::unique_ptr<Shader>& shader)
 void MyScene14::updateUI()
 {
     // render HUD / UI
-    textFPSCount.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
+    //textFPSCount.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
 
-    textPolyCount.draw(format("{} polys", polycount), getApp()->width - 250.0f, 25.0f, 1.0f, Colors::White);
-    textMeshCount.draw(format("{} meshes", meshcount), getApp()->width - 450.0f, 25.0f, 1.0f, Colors::White);
-    textPrimitiveCount.draw(format("{} primitives", primitivecount), getApp()->width - 650.0f, 25.0f, 1.0f, Colors::White);
+    //textPolyCount.draw(format("{} polys", polycount), getApp()->width - 250.0f, 25.0f, 1.0f, Colors::White);
+    //textMeshCount.draw(format("{} meshes", meshcount), getApp()->width - 450.0f, 25.0f, 1.0f, Colors::White);
+    //textPrimitiveCount.draw(format("{} primitives", primitivecount), getApp()->width - 650.0f, 25.0f, 1.0f, Colors::White);
 
-    textDrawnCount.draw(format("{} drawn", inFrustrumCount), 25.0f, 120.0f, 1.0f, Colors::White);
-    textTotalCount.draw(format("{} total", totalFrustrumCount), 25.0f, 160.0f, 1.0f, Colors::White);
+    //textDrawnCount.draw(format("{} drawn", inFrustrumCount), 25.0f, 120.0f, 1.0f, Colors::White);
+    //textTotalCount.draw(format("{} total", totalFrustrumCount), 25.0f, 160.0f, 1.0f, Colors::White);
 }
 
 void MyScene14::clean()
 {
     // clean up any resources
-    textFPSCount.clean();
-    textPolyCount.clean();
-    textMeshCount.clean();
-    textPrimitiveCount.clean();
-    textDrawnCount.clean();
-    textTotalCount.clean();
+    //textFPSCount.clean();
+    //textPolyCount.clean();
+    //textMeshCount.clean();
+    //textPrimitiveCount.clean();
+    //textDrawnCount.clean();
+    //textTotalCount.clean();
 }
 
 MyScene14::~MyScene14()

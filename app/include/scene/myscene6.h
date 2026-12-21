@@ -14,9 +14,9 @@ private:
 
 
 
-    UIText ourText{};
-    UIText ourText2{};
-    UISprite ourSprite{};
+    //UIText ourText{};
+    //UIText ourText2{};
+    //UISprite ourSprite{};
 
     
 

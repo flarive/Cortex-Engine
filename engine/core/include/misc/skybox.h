@@ -5,7 +5,7 @@
 
 #include "../backends/opengl/opengl_helper.h"
 
-#include "../backends/opengl/opengl_skybox_gpu_resource.h"
+#include "../backends/skybox_gpu_resource.h"
 
 #include "../textures/cubemap_texture_payload.h"
 

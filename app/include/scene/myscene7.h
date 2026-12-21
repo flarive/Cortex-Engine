@@ -15,11 +15,11 @@ private:
   
 
 
-    UIText textFPSCount{};
-    UIText textPolyCount{};
-    UIText textMeshCount{};
-    UIText textPrimitiveCount{};
-    UISprite ourSprite{};
+    //UIText textFPSCount{};
+    //UIText textPolyCount{};
+    //UIText textMeshCount{};
+    //UIText textPrimitiveCount{};
+    //UISprite ourSprite{};
 
 
     float rotation{};

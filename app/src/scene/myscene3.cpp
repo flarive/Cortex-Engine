@@ -230,7 +230,7 @@ void MyScene3::init()
 
 
 
-    ourText.setup(getApp()->window, FONT_PATH, 28);
+    //ourText.setup(getApp()->window, FONT_PATH, 28);
     //ourSprite.setup(getApp()->window, "UI/cortex-logo.png");
 }
 
@@ -243,7 +243,7 @@ void MyScene3::framebuffer_size_callback(int newWidth, int newHeight)
 {
     Scene::framebuffer_size_callback(newWidth, newHeight);
 
-    ourText.setup(getApp()->window, FONT_PATH, 28);
+    //ourText.setup(getApp()->window, FONT_PATH, 28);
 }
 
 void MyScene3::update(std::unique_ptr<Shader>& shader)
@@ -260,7 +260,7 @@ void MyScene3::updateUI()
 void MyScene3::clean()
 {
     // clean up any resources
-    ourText.clean();
+    //ourText.clean();
     //ourSprite.clean();
 }
 
@@ -274,7 +274,7 @@ void MyScene3::drawScene(std::unique_ptr<Shader>& shader)
 void MyScene3::drawUI()
 {
     // render HUD / UI
-    ourText.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
+    //ourText.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
     //ourSprite.draw(vec2(40, 40), vec2(128.0f), 0.0f, Colors::White);
 }
 

@@ -9,7 +9,7 @@ engine::UIRectangle::UIRectangle()
     logger.trace("UIRectangle constructor called");
 }
 
-void engine::UIRectangle::setup(GLFWwindow* window)
+void engine::UIRectangle::setup(GLFWwindow* window, Renderer& renderer)
 {
     m_window = window;
 
@@ -32,7 +32,7 @@ void engine::UIRectangle::setup(GLFWwindow* window)
     initRenderData();
 }
 
-void engine::UIRectangle::draw(glm::vec2 position, glm::vec2 size, float rotate, const Color& fillColor, const Color& borderColor, float borderThickness, float borderRadius)
+void engine::UIRectangle::draw(Renderer& renderer, glm::vec2 position, glm::vec2 size, float rotate, const Color& fillColor, const Color& borderColor, float borderThickness, float borderRadius)
 {
     if (!m_isEnabled)
         return;

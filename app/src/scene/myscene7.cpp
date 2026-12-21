@@ -193,11 +193,11 @@ void MyScene7::init()
 
 
 
-    textFPSCount.setup(getApp()->window, FONT_PATH, 28);
-    textPolyCount.setup(getApp()->window, FONT_PATH, 28);
-    textMeshCount.setup(getApp()->window, FONT_PATH, 28);
-    textPrimitiveCount.setup(getApp()->window, FONT_PATH, 28);
-    ourSprite.setup(getApp()->window, "UI/cortex-logo.png");
+    //textFPSCount.setup(getApp()->window, FONT_PATH, 28);
+    //textPolyCount.setup(getApp()->window, FONT_PATH, 28);
+    //textMeshCount.setup(getApp()->window, FONT_PATH, 28);
+    //textPrimitiveCount.setup(getApp()->window, FONT_PATH, 28);
+    //ourSprite.setup(getApp()->window, "UI/cortex-logo.png");
 }
 
 
@@ -302,21 +302,21 @@ void MyScene7::update(std::unique_ptr<Shader>& shader)
 void MyScene7::updateUI()
 {
     // render HUD / UI
-    textFPSCount.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
-    textPolyCount.draw(format("{} polys", polycount), getApp()->width - 250.0f, 25.0f, 1.0f, Colors::White);
-    textMeshCount.draw(format("{} meshes", meshcount), getApp()->width - 450.0f, 25.0f, 1.0f, Colors::White);
-    textPrimitiveCount.draw(format("{} primitives", primitivecount), getApp()->width - 650.0f, 25.0f, 1.0f, Colors::White);
-    ourSprite.draw(vec2(50, 50), vec2(50.0f), 0.0f, Colors::White);
+    //textFPSCount.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
+    //textPolyCount.draw(format("{} polys", polycount), getApp()->width - 250.0f, 25.0f, 1.0f, Colors::White);
+    //textMeshCount.draw(format("{} meshes", meshcount), getApp()->width - 450.0f, 25.0f, 1.0f, Colors::White);
+    //textPrimitiveCount.draw(format("{} primitives", primitivecount), getApp()->width - 650.0f, 25.0f, 1.0f, Colors::White);
+    //ourSprite.draw(vec2(50, 50), vec2(50.0f), 0.0f, Colors::White);
 }
 
 void MyScene7::clean()
 {
     // clean up any resources
-    textFPSCount.clean();
-    textPolyCount.clean();
-    textMeshCount.clean();
-    textPrimitiveCount.clean();
-    ourSprite.clean();
+    //textFPSCount.clean();
+    //textPolyCount.clean();
+    //textMeshCount.clean();
+    //textPrimitiveCount.clean();
+    //ourSprite.clean();
 }
 
 MyScene7::~MyScene7()

@@ -115,15 +115,16 @@ namespace engine
 		
 		
 		virtual void renderFont(const FontData& fontData, const std::shared_ptr<FontGPUResource>& gpuResource, const std::string& text,	float x, float y, float scale, const Color& color, int viewportWidth, int viewportHeight) = 0;
-		
+		virtual void renderRect(const std::shared_ptr<RectGPUResource>& resource, const glm::vec2& position, const glm::vec2& size, float rotation,	const Color& fillColor,	const Color& borderColor, float borderThickness, float borderRadius, const glm::vec2& viewportSize) = 0;
+
 		// upload textures
 		virtual void uploadMeshTextures(Mesh& mesh) = 0;
 		virtual void uploadPrimitiveTextures(Primitive& primitive) = 0;
 		virtual void uploadEditorTexture(Texture& texture) = 0;
 
 		virtual std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapTexturePayload& payload) = 0;
-		virtual std::shared_ptr<FontGPUResource> uploadFont(const FontData& fontData) = 0;
-		virtual std::shared_ptr<RectGPUResource> uploadRect(const RectData& rectData) = 0;
+		virtual std::shared_ptr<FontGPUResource> uploadUIText(const FontData& fontData) = 0;
+		virtual std::shared_ptr<RectGPUResource> uploadUIRectangle(const RectData& rectData) = 0;
 
 		virtual void clean() = 0;
 

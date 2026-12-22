@@ -9,7 +9,7 @@ engine::UIBase::UIBase()
 
 void engine::UIBase::clean()
 {
-    // Delete VAO and VBO
+    // Delete VAO and VBO : TO REMOVE !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     if (m_VAO != 0) {
         glDeleteVertexArrays(1, &m_VAO);
         m_VAO = 0;

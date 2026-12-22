@@ -8,6 +8,10 @@
 #include "../../include/renderers/renderer.h"
 
 
+#include <map>
+#include <algorithm>
+
+
 engine::UIText::UIText()
 {
     logger.trace("UIText constructor called");
@@ -15,10 +19,13 @@ engine::UIText::UIText()
 
 void engine::UIText::setup(GLFWwindow* window, Renderer& renderer, const std::string& fontPath, int fontSize)
 {
-    m_window = window;
+    if (!window)
+    {
+        logger.error("UIText::setup: invalid window");
+        return;
+    }
 
-    // Release previously loaded resources if setup is called again.
-    clean();
+    m_window = window;
 
     // Resolve font path
     const std::string resolvedPath = FileSystemManager::getPath(fontPath);
@@ -52,8 +59,8 @@ void engine::UIText::upload(Renderer& renderer)
         return;
     }
 
-    m_gpuResource = renderer.uploadFont(m_fontData);
-
+    // Upload text geometry to GPU
+    m_gpuResource = renderer.uploadUIText(m_fontData);
     if (!m_gpuResource)
     {
         logger.error("UIText: Failed to upload font to GPU");
@@ -107,11 +114,14 @@ void engine::UIText::clean()
 
     // Release CPU font data
     m_fontData = FontData{};
+
+    // Clear window reference
+    m_window = nullptr;
 }
 
 engine::UIText::~UIText()
 {
-    clean();
-
     logger.trace("UIText destructor called");
+
+    clean();
 }

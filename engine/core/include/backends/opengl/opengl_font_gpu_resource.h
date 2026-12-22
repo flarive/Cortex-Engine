@@ -52,16 +52,7 @@ namespace engine
     {
     public:
         OpenGLRectGPUResource() = default;
-        ~OpenGLRectGPUResource() override = default;
-
-        OpenGLRectGPUResource(const OpenGLRectGPUResource&) = delete;
-        OpenGLRectGPUResource& operator=(const OpenGLRectGPUResource&) = delete;
-
-        GLuint VAO = 0;
-        GLuint VBO = 0;
-
-        // Call while the owning OpenGL context is current.
-        void clean()
+        ~OpenGLRectGPUResource() override
         {
             if (VBO != 0)
             {
@@ -75,5 +66,11 @@ namespace engine
                 VAO = 0;
             }
         }
+
+        OpenGLRectGPUResource(const OpenGLRectGPUResource&) = delete;
+        OpenGLRectGPUResource& operator=(const OpenGLRectGPUResource&) = delete;
+
+        GLuint VAO = 0;
+        GLuint VBO = 0;
     };
 }

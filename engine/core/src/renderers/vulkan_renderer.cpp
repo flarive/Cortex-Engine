@@ -72,12 +72,12 @@ std::shared_ptr<engine::SkyboxGPUResource> engine::VulkanRenderer::uploadSkybox(
 }
 
 
-std::shared_ptr<engine::FontGPUResource> engine::VulkanRenderer::uploadFont(const engine::FontData& fontData)
+std::shared_ptr<engine::FontGPUResource> engine::VulkanRenderer::uploadUIText(const engine::FontData& fontData)
 {
     return nullptr;
 }
 
-std::shared_ptr<engine::RectGPUResource> engine::VulkanRenderer::uploadRect(const engine::RectData& rectData)
+std::shared_ptr<engine::RectGPUResource> engine::VulkanRenderer::uploadUIRectangle(const engine::RectData& rectData)
 {
     return nullptr;
 }

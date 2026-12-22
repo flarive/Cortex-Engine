@@ -36,8 +36,8 @@ namespace engine
 
 		std::shared_ptr<SkyboxGPUResource> uploadSkybox(const CubemapTexturePayload& payload) override;
 		
-		std::shared_ptr<FontGPUResource> uploadFont(const FontData& fontData) override;
-		std::shared_ptr<RectGPUResource> uploadRect(const RectData& rectData) override;
+		std::shared_ptr<FontGPUResource> uploadUIText(const FontData& fontData) override;
+		std::shared_ptr<RectGPUResource> uploadUIRectangle(const RectData& rectData) override;
 
 
 		void initColorFramebuffer(int width, int height) override;

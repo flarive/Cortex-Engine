@@ -13,5 +13,10 @@ namespace engine
     {
     public:
         virtual ~RectGPUResource() = default;
+
+        RectGPUResource() = default;
+
+        RectGPUResource(const RectGPUResource&) = delete;
+        RectGPUResource& operator=(const RectGPUResource&) = delete;
     };
 }

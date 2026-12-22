@@ -2,7 +2,7 @@
 
 #include "../../include/managers/log_manager.h"
 
-std::unique_ptr<engine::Shader> engine::UIRectangle::m_rectShader;
+#include <algorithm>
 
 engine::UIRectangle::UIRectangle()
 {
@@ -11,116 +11,62 @@ engine::UIRectangle::UIRectangle()
 
 void engine::UIRectangle::setup(GLFWwindow* window, Renderer& renderer)
 {
-    m_window = window;
-
-    int width{ 0 }, height{ 0 };
-    glfwGetWindowSize(m_window, &width, &height);
-
-    if (!m_rectShader)
+    if (!window)
     {
-        m_rectShader = std::make_unique<OpenGLShader>("UIRectangleShader");
-
-        if (!m_rectShader->isInitialized())
-            m_rectShader->init("shaders/ui/rectangle.vert", "shaders/ui/rectangle.frag");
+        logger.error("UIRectangle::setup: invalid window");
+        return;
     }
 
-    glm::mat4 projection = glm::ortho(0.0f, float(width), 0.0f, float(height));
+    m_window = window;
 
-    m_rectShader->use();
-    m_rectShader->setMat4("projection", projection);
+    // Already uploaded
+    if (m_gpuResource)
+        return;
 
-    initRenderData();
+    // Create CPU-side rectangle data
+    RectData rectData;
+
+    // Upload rectangle geometry to GPU
+    m_gpuResource = renderer.uploadUIRectangle(rectData);
+    if (!m_gpuResource)
+    {
+        logger.error("UIRectangle::setup: failed to upload rectangle");
+        return;
+    }
 }
 
-void engine::UIRectangle::draw(Renderer& renderer, glm::vec2 position, glm::vec2 size, float rotate, const Color& fillColor, const Color& borderColor, float borderThickness, float borderRadius)
+void engine::UIRectangle::draw(Renderer& renderer, const glm::vec2& position, const glm::vec2& size, float rotate, const Color& fillColor, const Color& borderColor, float borderThickness, float borderRadius)
 {
     if (!m_isEnabled)
         return;
 
-    if (!m_rectShader->isValid()) {
+    if (!m_gpuResource || !m_window)
         return;
-    }
 
-    if (m_VAO == 0 || m_VBO == 0) {
+    if (size.x <= 0.0f || size.y <= 0.0f)
         return;
-    }
 
     int width{ 0 }, height{ 0 };
     glfwGetWindowSize(m_window, &width, &height);
 
-    m_rectShader->use();
+    if (width <= 0 || height <= 0)
+        return;
 
-    // This keeps winding CCW without changing OpenGL state
-    glm::mat4 projection = glm::ortho(0.0f, float(width), float(height), 0.0f);
-    m_rectShader->setMat4("projection", projection);
-
-    glm::mat4 model(1.0f);
-    model = glm::translate(model, glm::vec3(position, 0.0f));
-
-    model = glm::translate(model, glm::vec3(0.5f * size.x, 0.5f * size.y, 0.0f));
-    model = glm::rotate(model, glm::radians(rotate), glm::vec3(0, 0, 1));
-    model = glm::translate(model, glm::vec3(-0.5f * size.x, -0.5f * size.y, 0.0f));
-
-    model = glm::scale(model, glm::vec3(size, 1.0f));
-    m_rectShader->setMat4("model", model);
-
-    m_rectShader->setVec4("fillColor", { fillColor.r, fillColor.g, fillColor.b, fillColor.a });
-    m_rectShader->setVec4("borderColor", { borderColor.r, borderColor.g, borderColor.b, borderColor.a });
-    m_rectShader->setVec2("rectSize", size); // rect size in pixels
-    m_rectShader->setFloat("radiusPx", borderRadius);    // corner radius in pixels
-    m_rectShader->setFloat("borderPx", borderThickness);    // border thickness in pixels
-
-
-    OpenGLHelper::enableBlending();
-    OpenGLHelper::setBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-    // Send to GPU
-    glBindVertexArray(m_VAO);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
-    glBindVertexArray(0);
-}
-
-void engine::UIRectangle::initRenderData()
-{
-    unsigned int VBO{};
-
-    float vertices[] = {
-        // pos
-        0.0f, 1.0f,
-        1.0f, 0.0f,
-        0.0f, 0.0f,
-
-        0.0f, 1.0f,
-        1.0f, 1.0f,
-        1.0f, 0.0f
-    };
-
-    glGenVertexArrays(1, &m_VAO);
-    glGenBuffers(1, &VBO);
-
-    // Bind VAO FIRST
-    glBindVertexArray(m_VAO);
-
-    // Then bind VBO
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void*)0);
-
-    // Unbind
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
+    renderer.renderRect(m_gpuResource, position, size, rotate, fillColor, borderColor, borderThickness, borderRadius, glm::vec2(static_cast<float>(width), static_cast<float>(height)));
 }
 
 void engine::UIRectangle::clean()
 {
-    m_rectShader->clean();
+    // Release GPU resource
+    m_gpuResource.reset();
+
+    // Clear window reference
+    m_window = nullptr;
 }
 
 engine::UIRectangle::~UIRectangle()
 {
     logger.trace("UIRectangle destructor called");
     
-    glDeleteVertexArrays(1, &m_VAO);
+    clean();
 }

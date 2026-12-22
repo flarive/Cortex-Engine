@@ -117,6 +117,7 @@ void MyScene0::update(std::unique_ptr<Shader>& shader)
 
 void MyScene0::updateUI()
 {
+    // render HUD / UI
 }
 
 void MyScene0::clean()

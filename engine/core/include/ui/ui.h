@@ -9,6 +9,8 @@
 #include "../shaders/shader.h"
 #include "../shaders/opengl_shader.h"
 
+#include "../backends/font_gpu_resource.h"
+
 #include "../renderers/renderer.h"
 
 #include <glm/glm.hpp>
@@ -29,6 +31,7 @@ namespace engine
     protected:
         bool m_isEnabled{ true };
         GLFWwindow* m_window{};
-        unsigned int m_VAO{}, m_VBO{};
+        
+        unsigned int m_VAO{}, m_VBO{}; // TO REMOVE !!!!!!!!!!!!!!!!!!!!!!!!!!
     };
 }

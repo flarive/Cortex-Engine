@@ -7,22 +7,24 @@ namespace engine
     class UIRectangle final : public UIBase
     {
     public:
-        unsigned int width{};
-        unsigned int height{};
-
         UIRectangle();
         ~UIRectangle() override;
 
-        void setup(GLFWwindow* window, Renderer& renderer);
-        void draw(Renderer& renderer, glm::vec2 position, glm::vec2 size, float rotate, const Color& fillColor, const Color& borderColor, float borderThickness = 0.02f, float borderRadius = 6.0f);
+        // Disable copying
+        UIRectangle(const UIRectangle&) = delete;
+        UIRectangle& operator=(const UIRectangle&) = delete;
 
-        const std::unique_ptr<Shader>& getRectShader() { return m_rectShader; }
+        // Disable moving
+        UIRectangle(UIRectangle&&) = delete;
+        UIRectangle& operator=(UIRectangle&&) = delete;
+
+        void setup(GLFWwindow* window, Renderer& renderer);
+        void draw(Renderer& renderer, const glm::vec2& position, const glm::vec2& size, float rotate, const Color& fillColor, const Color& borderColor, float borderThickness = 0.0f, float borderRadius = 0.0f);
 
         void clean() override;
 
     private:
-        static std::unique_ptr<Shader> m_rectShader;
-
-        void initRenderData();
+        // GPU resource (abstracted here)
+        std::shared_ptr<RectGPUResource> m_gpuResource{};
     };
 }

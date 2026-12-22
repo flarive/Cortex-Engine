@@ -12,20 +12,13 @@ class MyScene1 final : public Scene
 private:
     const string FONT_PATH{ "fonts/Antonio-Regular.ttf" };
 
-
     UIText textFPSCount{};
     UIText textElapsedFramesCount{};
-
-    
-
     UIText textPolyCount{};
     UIText textMeshCount{};
     UIText textPrimitiveCount{};
-
-
     UIText textDrawnCount{};
     UIText textTotalCount{};
-
 
     UIRectangle rect{}; // temp test
 

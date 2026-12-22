@@ -274,8 +274,6 @@ void engine::OpenGLRenderer::renderMesh(Mesh& mesh, std::unique_ptr<Shader>& sha
     if (!material)
         return;
 
-    
-
     if (!material || !shader->isValid()) {
         logger.error("Material or shader not valid. Skipping draw");
         return;
@@ -1192,7 +1190,7 @@ std::shared_ptr<engine::SkyboxGPUResource> engine::OpenGLRenderer::uploadSkybox(
     return resource;
 }
 
-std::shared_ptr<engine::FontGPUResource> engine::OpenGLRenderer::uploadFont(const engine::FontData& fontData)
+std::shared_ptr<engine::FontGPUResource> engine::OpenGLRenderer::uploadUIText(const engine::FontData& fontData)
 {
     if (fontData.glyphs.empty())
     {
@@ -1347,9 +1345,70 @@ std::shared_ptr<engine::FontGPUResource> engine::OpenGLRenderer::uploadFont(cons
     return resource;
 }
 
-std::shared_ptr<engine::RectGPUResource> engine::OpenGLRenderer::uploadRect(const engine::RectData& rectData)
+std::shared_ptr<engine::RectGPUResource> engine::OpenGLRenderer::uploadUIRectangle(const RectData& rectData)
 {
-    return nullptr;
+    if (rectData.vertices.empty())
+    {
+        logger.error("OpenGLRenderer::uploadRect: empty vertex data");
+        return nullptr;
+    }
+
+    constexpr size_t COMPONENTS_PER_VERTEX = 2;
+
+    if (rectData.vertices.size() % COMPONENTS_PER_VERTEX != 0)
+    {
+        logger.error("OpenGLRenderer::uploadRect: invalid vertex data");
+        return nullptr;
+    }
+
+    auto resource = std::make_shared<OpenGLRectGPUResource>();
+
+    // Create vertex array
+    glGenVertexArrays(1, &resource->VAO);
+
+    if (resource->VAO == 0)
+    {
+        logger.error("OpenGLRenderer::uploadRect: failed to create VAO");
+        return nullptr;
+    }
+
+    // Create vertex buffer
+    glGenBuffers(1, &resource->VBO);
+
+    if (resource->VBO == 0)
+    {
+        logger.error("OpenGLRenderer::uploadRect: failed to create VBO");
+        return nullptr;
+    }
+
+    // Bind VAO
+    glBindVertexArray(resource->VAO);
+
+    // Bind VBO
+    glBindBuffer(GL_ARRAY_BUFFER, resource->VBO);
+
+    // Upload rectangle vertices
+    glBufferData(GL_ARRAY_BUFFER, rectData.vertices.size() * sizeof(float), rectData.vertices.data(), GL_STATIC_DRAW);
+
+    // Position attribute (location = 0)
+    glEnableVertexAttribArray(0);
+
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), nullptr);
+
+    // Unbind
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindVertexArray(0);
+
+    // Check OpenGL errors
+    const GLenum error = glGetError();
+
+    if (error != GL_NO_ERROR)
+    {
+        logger.error("OpenGLRenderer::uploadRect: OpenGL error {}", static_cast<unsigned int>(error));
+        return nullptr;
+    }
+
+    return resource;
 }
 
 void engine::OpenGLRenderer::renderFont(const engine::FontData& fontData, const std::shared_ptr<engine::FontGPUResource>& gpuResource, const std::string& text, float x, float y, float scale, const engine::Color& color, int viewportWidth, int viewportHeight)
@@ -1381,7 +1440,7 @@ void engine::OpenGLRenderer::renderFont(const engine::FontData& fontData, const 
         return;
     }
 
-    auto resource = std::dynamic_pointer_cast<OpenGLFontGPUResource>(gpuResource);
+    const auto resource = std::static_pointer_cast<OpenGLFontGPUResource>(gpuResource);
     if (!resource)
     {
         logger.error("OpenGLRenderer::renderFont: Invalid GPU font resource");
@@ -1411,7 +1470,7 @@ void engine::OpenGLRenderer::renderFont(const engine::FontData& fontData, const 
     uiTextShader->use();
     uiTextShader->setInt("text", 0);
     uiTextShader->setMat4("projection", projection);
-    uiTextShader->setVec3("textColor", glm::vec3(color.r, color.g, color.b));
+    uiTextShader->setVec3("textColor", color);
 
     // Texture unit 0
     // Assumes text sampler is assigned to unit 0.
@@ -1482,24 +1541,105 @@ void engine::OpenGLRenderer::renderFont(const engine::FontData& fontData, const 
             { xpos + w, ypos + h, 1.0f, 0.0f }
         };
 
-        // -----------------------------------
         // Bind glyph texture
-        // -----------------------------------
         glBindTexture(GL_TEXTURE_2D, textureID);
 
-        // -----------------------------------
         // Update dynamic VBO
-        // -----------------------------------
         glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
 
-        // -----------------------------------
         // Draw character
-        // -----------------------------------
         glDrawArrays(GL_TRIANGLES, 0, 6);
 
         // Advance cursor
         x += advance;
     }
+
+    glBindVertexArray(0);
+}
+
+void engine::OpenGLRenderer::renderRect(const std::shared_ptr<RectGPUResource>& resource, const glm::vec2& position, const glm::vec2& size, float rotation, const Color& fillColor, const Color& borderColor, float borderThickness,  float borderRadius, const glm::vec2& viewportSize)
+{
+    if (!resource)
+        return;
+
+    const auto glResource = std::static_pointer_cast<OpenGLRectGPUResource>(resource);
+    if (!glResource)
+    {
+        logger.error("OpenGLRenderer::renderRect: invalid GPU resource");
+        return;
+    }
+
+    if (glResource->VAO == 0 || glResource->VBO == 0)
+    {
+        logger.error("OpenGLRenderer::renderRect: Invalid GPU VAO/VBO resource");
+        return;
+    }
+
+    // Validate dimensions
+    if (size.x <= 0.0f || size.y <= 0.0f)
+    {
+        logger.warn("OpenGLRenderer::renderRect: Invalid rect size");
+        return;
+    }
+
+    if (viewportSize.x <= 0.0f || viewportSize.y <= 0.0f)
+    {
+        logger.error("OpenGLRenderer::renderRect: Invalid viewport width or height");
+        return;
+    }
+
+    // Validate shader
+    if (!uiRectShader || !uiRectShader->isValid())
+    {
+        logger.error("OpenGLRenderer::renderRect: Invalid shader");
+        return;
+    }
+
+    // Projection matrix
+    // Top-left origin, Y grows downward
+    const glm::mat4 projection = glm::ortho(0.0f, viewportSize.x, viewportSize.y, 0.0f);
+
+    // Model matrix
+    glm::mat4 model(1.0f);
+
+    // Translate to rectangle position
+    model = glm::translate(model, glm::vec3(position, 0.0f));
+
+    // Move rotation pivot to rectangle center
+    model = glm::translate(model, glm::vec3(size.x * 0.5f, size.y * 0.5f, 0.0f));
+
+    // Rotate around Z axis
+    model = glm::rotate(model, glm::radians(rotation), glm::vec3(0.0f, 0.0f, 1.0f));
+
+    // Move pivot back
+    model = glm::translate(model, glm::vec3(-size.x * 0.5f, -size.y * 0.5f, 0.0f));
+
+    // Scale unit rectangle
+    model = glm::scale(model, glm::vec3(size, 1.0f));
+
+    // Border parameters
+    const float maxRadius = std::min(size.x, size.y) * 0.5f;
+    const float radiusPx = std::clamp(borderRadius, 0.0f, maxRadius);
+    const float borderPx = std::clamp(borderThickness, 0.0f, maxRadius);
+
+    // Shader uniforms
+    uiRectShader->use();
+    uiRectShader->setMat4("projection", projection);
+    uiRectShader->setMat4("model", model);
+    uiRectShader->setVec4("fillColor", fillColor);
+    uiRectShader->setVec4("borderColor", borderColor);
+    uiRectShader->setVec2("rectSize", size);
+    uiRectShader->setFloat("radiusPx", radiusPx);
+    uiRectShader->setFloat("borderPx", borderPx);
+
+    // Configure UI rendering
+    OpenGLHelper::enableBlending();
+    OpenGLHelper::blend();
+    OpenGLHelper::disableDepthTest();
+
+    // Draw rectangle
+    glBindVertexArray(glResource->VAO);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
 
     glBindVertexArray(0);
 }

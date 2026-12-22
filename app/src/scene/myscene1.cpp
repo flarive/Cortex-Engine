@@ -234,20 +234,20 @@ void MyScene1::updateUI()
         textDrawnCount.draw(*renderer, format("{} drawn", inFrustrumCount), 25.0f, 120.0f, 1.0f, Colors::White);
         textTotalCount.draw(*renderer, format("{} total", totalFrustrumCount), 25.0f, 160.0f, 1.0f, Colors::White);
 
-        rect.draw(*renderer, glm::vec2(50, 50), glm::vec2(300, 120), 0.0f, Color(0.0f, 0.0f, 0.0f, 0.5f), Colors::White, 0.02f);
+        rect.draw(*renderer, glm::vec2(50, 50), glm::vec2(200, 60), 0.0f, Color(1.0f, 0.0f, 0.0f, 0.5f), Colors::White, 0.02f);
     }
 }
 
 void MyScene1::clean()
 {
     // clean up any resources
-    textFPSCount.clean();
-    textElapsedFramesCount.clean();
-    textPolyCount.clean();
-    textMeshCount.clean();
-    textPrimitiveCount.clean();
-    textDrawnCount.clean();
-    textTotalCount.clean();
+    //textFPSCount.clean();
+    //textElapsedFramesCount.clean();
+    //textPolyCount.clean();
+    //textMeshCount.clean();
+    //textPrimitiveCount.clean();
+    //textDrawnCount.clean();
+    //textTotalCount.clean();
 }
 
 MyScene1::~MyScene1()

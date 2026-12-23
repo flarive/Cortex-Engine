@@ -17,6 +17,8 @@
 
 namespace engine
 {
+    class Renderer;
+    
     class UIBase : private NonCopyable
     {
     public:
@@ -33,5 +35,8 @@ namespace engine
         GLFWwindow* m_window{};
         
         unsigned int m_VAO{}, m_VBO{}; // TO REMOVE !!!!!!!!!!!!!!!!!!!!!!!!!!
+
+
+        Renderer* m_renderer{};
     };
 }

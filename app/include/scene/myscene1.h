@@ -20,8 +20,8 @@ private:
     //UIText textDrawnCount{};
     //UIText textTotalCount{};
 
-    //UIRectangle rect{}; // temp test
-    //UISprite ourSprite{}; // temp test
+    UIRectangle rect{}; // temp test
+    UISprite ourSprite{}; // temp test
 
     float rotation{};
 

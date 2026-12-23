@@ -26,8 +26,6 @@ void engine::UISprite::setup(GLFWwindow* window, Renderer& renderer, const std::
     m_renderer = &renderer;
     m_filepath = fsm::getFullPath(filepath);
 
-    //m_texture = TextureManager::loadTexture(filepath, TextureSlot::Unknown, TextureFlag_None);
-
     auto onTextureLoaded =
         [this, filepath](const std::string&, std::shared_ptr<Texture> texture)
         {

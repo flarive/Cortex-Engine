@@ -9,7 +9,6 @@
 
 namespace engine
 {
-    class Renderer;
     class Texture;
 
     class UISprite final : public UIBase
@@ -24,8 +23,6 @@ namespace engine
         void clean() override;
 
     private:
-        Renderer* m_renderer{ nullptr };
-        
         std::string m_filepath{};
 
         unsigned int m_width{};

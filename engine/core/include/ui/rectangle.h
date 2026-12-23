@@ -19,7 +19,7 @@ namespace engine
         UIRectangle& operator=(UIRectangle&&) = delete;
 
         void setup(GLFWwindow* window, Renderer& renderer);
-        void draw(Renderer& renderer, const glm::vec2& position, const glm::vec2& size, float rotate, const Color& fillColor, const Color& borderColor, float borderThickness = 0.0f, float borderRadius = 0.0f);
+        void draw(const glm::vec2& position, const glm::vec2& size, float rotate, const Color& fillColor, const Color& borderColor, float borderThickness = 0.0f, float borderRadius = 0.0f);
 
         void clean() override;
 

@@ -165,8 +165,8 @@ void MyScene1::init()
         //textTotalCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
 
 
-        //rect.setup(getApp()->window, *renderer);
-        //ourSprite.setup(getApp()->window, *renderer, "UI/cortex-logo.png");
+        rect.setup(getApp()->window, *renderer);
+        ourSprite.setup(getApp()->window, *renderer, "UI/cortex-logo.png");
     }
 }
 
@@ -235,8 +235,8 @@ void MyScene1::updateUI()
         //textDrawnCount.draw(*renderer, format("{} drawn", inFrustrumCount), 25.0f, 120.0f, 1.0f, Colors::White);
         //textTotalCount.draw(*renderer, format("{} total", totalFrustrumCount), 25.0f, 160.0f, 1.0f, Colors::White);
 
-        //rect.draw(*renderer, glm::vec2(50, 50), glm::vec2(200, 60), 0.0f, Color(1.0f, 0.0f, 0.0f, 0.5f), Colors::White, 0.02f);
-        //ourSprite.draw(vec2(40, 90), vec2(64.0f), 0.0f, Colors::White);
+        rect.draw(glm::vec2(50, 50), glm::vec2(200, 60), 0.0f, Color(1.0f, 0.0f, 0.0f, 0.5f), Colors::White, 0.02f);
+        ourSprite.draw(vec2(40, 90), vec2(64.0f), 0.0f, Colors::White);
     }
 }
 

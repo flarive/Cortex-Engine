@@ -78,7 +78,7 @@ void engine::UIButton::draw(Renderer& renderer)
     else if (m_hovered)
         currentColor = &m_hoverColor;
 
-    m_rect.draw(renderer, m_position, m_size, 0.0f, *currentColor, m_borderColor, m_borderThickness, m_borderRadius);
+    m_rect.draw(m_position, m_size, 0.0f, *currentColor, m_borderColor, m_borderThickness, m_borderRadius);
 
     int width, height;
     glfwGetWindowSize(m_window, &width, &height);

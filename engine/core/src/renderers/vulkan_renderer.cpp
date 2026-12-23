@@ -82,6 +82,11 @@ std::shared_ptr<engine::RectGPUResource> engine::VulkanRenderer::uploadUIRectang
     return nullptr;
 }
 
+std::shared_ptr<engine::SpriteGPUResource> engine::VulkanRenderer::uploadUISprite()
+{
+    return nullptr;
+}
+
 std::shared_ptr<engine::TextureGPUResource> engine::VulkanRenderer::createMTexture()
 {
     return std::make_shared<VulkanTextureGPUResource>();

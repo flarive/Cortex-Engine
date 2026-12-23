@@ -1235,5 +1235,8 @@
     <ClInclude Include="core\include\ui\rect_data.h">
       <Filter>headers\core\ui\misc</Filter>
     </ClInclude>
+    <ClInclude Include="core\include\ui\sprite_data.h">
+      <Filter>headers\core\ui\misc</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

@@ -73,4 +73,32 @@ namespace engine
         GLuint VAO = 0;
         GLuint VBO = 0;
     };
+
+
+    class OpenGLSpriteGPUResource final : public SpriteGPUResource
+    {
+    public:
+        GLuint VAO{ 0 };
+        GLuint VBO{ 0 };
+
+        GLsizei vertexCount{ 0 };
+
+        OpenGLSpriteGPUResource() = default;
+        ~OpenGLSpriteGPUResource() override
+        {
+            if (VBO != 0)
+            {
+                glDeleteBuffers(1, &VBO);
+                VBO = 0;
+            }
+
+            if (VAO != 0)
+            {
+                glDeleteVertexArrays(1, &VAO);
+                VAO = 0;
+            }
+        }
+    };
+    
+
 }

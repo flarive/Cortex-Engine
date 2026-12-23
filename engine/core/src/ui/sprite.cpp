@@ -5,50 +5,57 @@
 
 #include "../../include/backends/opengl/opengl_texture_gpu_resource.h"
 
-#include <tuple>
 
-std::unique_ptr<engine::Shader> engine::UISprite::m_spriteShader; // Define the static member
+
+using fsm = engine::FileSystemManager;
 
 engine::UISprite::UISprite()
 {
     logger.trace("UISprite constructor called");
 }
 
-void engine::UISprite::setup(GLFWwindow* window, const std::string& filepath)
+void engine::UISprite::setup(GLFWwindow* window, Renderer& renderer, const std::string& filepath)
 {
+    if (!window)
+    {
+        logger.error("UIText::setup: invalid window");
+        return;
+    }
+
     m_window = window;
+    m_renderer = &renderer;
+    m_filepath = fsm::getFullPath(filepath);
 
-    int width{ 0 }, height{ 0 };
-    glfwGetWindowSize(m_window, &width, &height);
-    
-    if (!m_spriteShader)
-    {
-        m_spriteShader = std::make_unique<OpenGLShader>("UISpriteShader");
+    //m_texture = TextureManager::loadTexture(filepath, TextureSlot::Unknown, TextureFlag_None);
 
-        if (!m_spriteShader->isInitialized())
-            m_spriteShader->init("shaders/ui/sprite.vert", "shaders/ui/sprite.frag");
-    }
+    auto onTextureLoaded =
+        [this, filepath](const std::string&, std::shared_ptr<Texture> texture)
+        {
+            if (!texture)
+                return;
 
-    
-    glm::mat4 projection2 = glm::ortho(0.0f, static_cast<float>(width), 0.0f, static_cast<float>(height));
-    m_spriteShader->use();
-    m_spriteShader->setMat4("projection", projection2);
+            m_texture = texture;
+
+            if (!m_texture)
+            {
+                logger.error("UISprite::setup: failed to load texture '{}'", filepath);
+                return;
+            }
+
+            const auto& textureData = m_texture->getTextureData();
+            m_width = static_cast<unsigned int>(textureData.width);
+            m_height = static_cast<unsigned int>(textureData.height);
+
+            logger.trace(
+                "UISprite: texture loaded '{}', {}x{}",
+                filepath,
+                m_width,
+                m_height
+            );
+        };
 
 
-    std::shared_ptr<Texture> spriteTex = TextureManager::loadTexture(filepath, TextureSlot::Unknown, TextureFlag_None);
-    if (spriteTex)
-    {
-        // why OpenGLTextureGPUResource here ????????????????? Should not !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-        std::shared_ptr<OpenGLTextureGPUResource> resource = std::static_pointer_cast<OpenGLTextureGPUResource>(spriteTex->getGPUResource());
-        if (!resource)
-            return;
-
-        m_texture_id = resource->getTextureID();
-        width = spriteTex->getTextureData().width;
-        height = spriteTex->getTextureData().height;
-    }
-
-    initRenderData();
+    TextureManager::requestLoadTextureAsync(TextureSlot::Diffuse, m_filepath, TextureFlag_None, onTextureLoaded);
 }
 
 void engine::UISprite::draw(glm::vec2 position, glm::vec2 size, float rotate, const Color& color)
@@ -56,94 +63,56 @@ void engine::UISprite::draw(glm::vec2 position, glm::vec2 size, float rotate, co
     if (!m_isEnabled)
         return;
 
-    if (!m_spriteShader->isValid()) {
-        return;
-    }
-
-    if (m_VAO == 0 || m_VBO == 0) {
-        return;
-    }
-
-    int width{ 0 };
-    int height{ 0 };
-    glfwGetWindowSize(m_window, &width, &height);
-    
-    // prepare transformations
-    m_spriteShader->use();
-
-    glm::mat4 projection2 = glm::ortho(0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f);
-    m_spriteShader->setMat4("projection", projection2);
-
-    glm::mat4 model = glm::mat4(1.0f);
-    model = glm::translate(model, glm::vec3(position, 0.0f));  // first translate (transformations are: scale happens first, then rotation, and then final translation happens; reversed order)
-
-    model = glm::translate(model, glm::vec3(0.5f * size.x, 0.5f * size.y, 0.0f)); // move origin of rotation to center of quad
-    model = glm::rotate(model, glm::radians(rotate), glm::vec3(0.0f, 0.0f, 1.0f)); // then rotate
-    model = glm::translate(model, glm::vec3(-0.5f * size.x, -0.5f * size.y, 0.0f)); // move origin back
-
-    model = glm::scale(model, glm::vec3(size, 1.0f)); // last scale
-
-    m_spriteShader->setMat4("model", model);
-
-    // render textured quad
-    m_spriteShader->setVec3("spriteColor", glm::vec3(color.r, color.g, color.b));
-
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, m_texture_id);
-
-    // Send to GPU
-    glBindVertexArray(m_VAO);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
-    glBindVertexArray(0);
-
-
-    if (size.x != 1.0f && size.y != 1.0f)
+    if (!m_renderer)
     {
-        // set sprite size to scaled display size
-        width = static_cast<int>(size.x);
-        height = static_cast<int>(size.y);
+        logger.error("UISprite::draw: renderer is null");
+        return;
     }
-}
 
-void engine::UISprite::initRenderData()
-{
-    // configure VAO/VBO
-    //unsigned int VBO{};
-    float vertices[] = {
-        // pos      // tex
-        0.0f, 1.0f, 0.0f, 1.0f,
-        1.0f, 0.0f, 1.0f, 0.0f,
-        0.0f, 0.0f, 0.0f, 0.0f,
+    if (!m_window)
+    {
+        logger.error("UISprite::draw: window is null");
+        return;
+    }
 
-        0.0f, 1.0f, 0.0f, 1.0f,
-        1.0f, 1.0f, 1.0f, 1.0f,
-        1.0f, 0.0f, 1.0f, 0.0f
-    };
+    if (!m_texture)
+    {
+        logger.warn("UISprite::draw: texture not loaded yet");
+        return;
+    }
 
-    glGenVertexArrays(1, &m_VAO);
-    glGenBuffers(1, &m_VBO);
+    int width{ 0 }, height{ 0 };
+    glfwGetWindowSize(m_window, &width, &height);
 
-    glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+    if (width <= 0 || height <= 0)
+        return;
 
-    // Send to GPU
-    glBindVertexArray(m_VAO);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
+    SpriteData spriteData{};
+    spriteData.texture = m_texture;
+    spriteData.position = position;
+    spriteData.size = size;
+    spriteData.rotation = rotate;
+    spriteData.color = color;
+    spriteData.projection = glm::ortho(0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f);
+    m_renderer->renderUISprite(spriteData);
 }
 
 void engine::UISprite::clean()
 {
-    glDeleteTextures(1, &m_texture_id);
+    m_texture.reset();
 
-    m_spriteShader->clean();
+    m_filepath.clear();
+
+    m_renderer = nullptr;
+    m_window = nullptr;
+
+    m_width = 0;
+    m_height = 0;
 }
 
 engine::UISprite::~UISprite()
 {
-    glDeleteVertexArrays(1, &m_VAO);
-
     logger.trace("UISprite destructor called");
+
+    clean();
 }

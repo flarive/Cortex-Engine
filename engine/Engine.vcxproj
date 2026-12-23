@@ -376,6 +376,7 @@
     <ClInclude Include="core\include\textures\cubemap_texture_payload.h" />
     <ClInclude Include="core\include\ui\font_data.h" />
     <ClInclude Include="core\include\ui\rect_data.h" />
+    <ClInclude Include="core\include\ui\sprite_data.h" />
     <ClInclude Include="editor\include\widgets\mesh_widget.h" />
     <ClInclude Include="editor\include\widgets\skeleton_widget.h" />
     <ClInclude Include="editor\include\windows\about_window.h" />

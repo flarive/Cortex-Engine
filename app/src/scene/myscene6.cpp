@@ -100,11 +100,12 @@ void MyScene6::init()
     getEntityManager().addChild(entityHelmet);
 
 
-
-
-    //ourText.setup(getApp()->window, FONT_PATH, 28);
-    //ourText2.setup(getApp()->window, FONT_PATH, 28);
-    //ourSprite.setup(getApp()->window, "UI/cortex-logo.png");
+    if (Renderer* renderer = getRenderer())
+    {
+        //ourText.setup(getApp()->window, *renderer, FONT_PATH, 28);
+        //ourText2.setup(getApp()->window, *renderer, FONT_PATH, 28);
+        ourSprite.setup(getApp()->window, *renderer, "UI/cortex-logo.png");
+    }
 }
 
 void MyScene6::onInputUpdate()
@@ -146,7 +147,10 @@ void MyScene6::framebuffer_size_callback(int newWidth, int newHeight)
 {
     Scene::framebuffer_size_callback(newWidth, newHeight);
 
-    //ourText.setup(getApp()->window, FONT_PATH, 28);
+    if (Renderer* renderer = getRenderer())
+    {
+        //ourText.setup(getApp()->window, *renderer, FONT_PATH, 28);
+    }
 }
 
 void MyScene6::update(std::unique_ptr<Shader>& shader)
@@ -187,9 +191,12 @@ void MyScene6::drawScene(std::unique_ptr<Shader>& shader)
 void MyScene6::drawUI()
 {
     // render HUD / UI
-    //ourText.draw(format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
-    //ourText2.draw(format("{} polys", polycount), getApp()->width - 250.0f, 25.0f, 1.0f, Colors::White);
-    //ourSprite.draw(vec2(40, 40), vec2(128.0f), 0.0f, Colors::White);
+    if (Renderer* renderer = getRenderer())
+    {
+        //ourText.draw(*renderer, format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
+        //ourText2.draw(*renderer, format("{} polys", polycount), getApp()->width - 250.0f, 25.0f, 1.0f, Colors::White);
+        ourSprite.draw(vec2(40, 40), vec2(128.0f), 0.0f, Colors::White);
+    }
 }
 
 MyScene6::~MyScene6()

@@ -1,10 +1,8 @@
 #pragma once
 
-
+#include "ui.h"
 
 #include "font_data.h"
-
-#include "ui.h"
 
 namespace engine
 {

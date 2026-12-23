@@ -27,7 +27,7 @@ namespace engine
 		void renderParticleSystem(ParticleSystem& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, const glm::mat4& projection, const glm::mat4& view) override;
 		void renderTerrain(Terrain& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) override;
 
-		void renderFont(const FontData& fontData, const std::shared_ptr<FontGPUResource>& gpuResource, const std::string& text, float x, float y, float scale, const Color& color, int viewportWidth, int viewportHeight) override;
+		void renderUIText(const FontData& fontData, const std::shared_ptr<FontGPUResource>& gpuResource, const std::string& text, float x, float y, float scale, const Color& color, int viewportWidth, int viewportHeight) override;
 		
 
 		void uploadMeshTextures(Mesh& mesh) override;
@@ -38,6 +38,7 @@ namespace engine
 		
 		std::shared_ptr<FontGPUResource> uploadUIText(const FontData& fontData) override;
 		std::shared_ptr<RectGPUResource> uploadUIRectangle(const RectData& rectData) override;
+		std::shared_ptr<SpriteGPUResource> uploadUISprite() override;
 
 
 		void initColorFramebuffer(int width, int height) override;

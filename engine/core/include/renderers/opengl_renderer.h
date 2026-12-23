@@ -40,8 +40,10 @@ namespace engine
 		void renderParticleSystem(ParticleSystem& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform, const glm::mat4& projection, const glm::mat4& view) override;
 		void renderTerrain(Terrain& primitive, std::unique_ptr<Shader>& shader, const glm::mat4& transformMatrix, const Transform& localTransform) override;
 		
-		void renderFont(const FontData& fontData, const std::shared_ptr<FontGPUResource>& gpuResource, const std::string& text, float x, float y, float scale, const Color& color, int viewportWidth, int viewportHeight) override;
-		void renderRect(const std::shared_ptr<RectGPUResource>& resource, const glm::vec2& position, const glm::vec2& size, float rotation,	const Color& fillColor,	const Color& borderColor, float borderThickness, float borderRadius, const glm::vec2& viewportSize) override;
+		void renderUIText(const FontData& fontData, const std::shared_ptr<FontGPUResource>& gpuResource, const std::string& text, float x, float y, float scale, const Color& color, int viewportWidth, int viewportHeight) override;
+		void renderUIRectangle(const std::shared_ptr<RectGPUResource>& resource, const glm::vec2& position, const glm::vec2& size, float rotation,	const Color& fillColor,	const Color& borderColor, float borderThickness, float borderRadius, const glm::vec2& viewportSize) override;
+		void renderUISprite(const SpriteData& spriteData) override;
+
 
 		void uploadMeshTextures(Mesh& mesh) override;
 		void uploadPrimitiveTextures(Primitive& primitive) override;
@@ -51,6 +53,7 @@ namespace engine
 		
 		std::shared_ptr<FontGPUResource> uploadUIText(const FontData& fontData) override;
 		std::shared_ptr<RectGPUResource> uploadUIRectangle(const RectData& rectData) override;
+		std::shared_ptr<SpriteGPUResource> uploadUISprite() override;
 
 		void initColorFramebuffer(int width, int height) override;
 		
@@ -105,8 +108,6 @@ namespace engine
 		GLuint m_envCubemap{};
 
 		// for area lights
-		/*GLuint m_LTC1Map{};
-		GLuint m_LTC2Map{};*/
 		std::shared_ptr<OpenGLTextureGPUResource> m_LTC1Map{};
 		std::shared_ptr<OpenGLTextureGPUResource> m_LTC2Map{};
 
@@ -133,6 +134,10 @@ namespace engine
 		GLuint U_BRDF = 9;
 
 
+
+
+		std::shared_ptr<SpriteGPUResource> m_spriteGPUResource{};
+		
 		
 		void enableDepthTest(bool enable) override;
 		void enableStencilTest(bool enable) override;
@@ -191,6 +196,8 @@ namespace engine
 
 	private:
 		
+		
+
 		void initColorFramebufferMSAA(int width, int height, const ubyte samples = 4) override;
 		void initHDRColorFramebufferMSAA(int width, int height, const ubyte samples = 4) override;
 

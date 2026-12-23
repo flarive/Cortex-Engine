@@ -52,7 +52,7 @@ void engine::UIRectangle::draw(Renderer& renderer, const glm::vec2& position, co
     if (width <= 0 || height <= 0)
         return;
 
-    renderer.renderRect(m_gpuResource, position, size, rotate, fillColor, borderColor, borderThickness, borderRadius, glm::vec2(static_cast<float>(width), static_cast<float>(height)));
+    renderer.renderUIRectangle(m_gpuResource, position, size, rotate, fillColor, borderColor, borderThickness, borderRadius, glm::vec2(static_cast<float>(width), static_cast<float>(height)));
 }
 
 void engine::UIRectangle::clean()

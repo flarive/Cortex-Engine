@@ -76,7 +76,7 @@ void engine::UIText::draw(Renderer& renderer, const std::string& text, float x, 
     int width{0}, height{0};
     glfwGetWindowSize(m_window, &width, &height);
 
-    renderer.renderFont(m_fontData, m_gpuResource, text, x, y, scale, color, width, height);
+    renderer.renderUIText(m_fontData, m_gpuResource, text, x, y, scale, color, width, height);
 }
 
 glm::vec3 engine::UIText::measure(const std::string& text, float scale) const

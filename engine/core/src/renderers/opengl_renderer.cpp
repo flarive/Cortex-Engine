@@ -57,9 +57,23 @@ void engine::OpenGLRenderer::loadShaders()
 
     uiRectShader = std::make_unique<OpenGLShader>("UIRectShader");
     uiRectShader->init("shaders/ui/rectangle.vert", "shaders/ui/rectangle.frag");
+
+    uiSpriteShader = std::make_unique<OpenGLShader>("UISpriteShader");
+    uiSpriteShader->init("shaders/ui/sprite.vert", "shaders/ui/sprite.frag");
     
 
     Renderer::loadShaders();
+
+
+
+
+    // ?????????????
+    m_spriteGPUResource = uploadUISprite();
+    if (!m_spriteGPUResource)
+    {
+        logger.error("OpenGLRenderer: failed to initialize sprite geometry");
+    }
+
 }
 
 bool engine::OpenGLRenderer::bindShaderTextures(std::unique_ptr<Shader>& shader, const std::vector<std::shared_ptr<Texture>>& textures, const std::string& meshName, int baseUnit, bool resetHasTextures)
@@ -1218,8 +1232,7 @@ std::shared_ptr<engine::FontGPUResource> engine::OpenGLRenderer::uploadUIText(co
             glBindVertexArray(static_cast<GLuint>(previousVAO));
             glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(previousVBO));
             glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
-            glBindBuffer(GL_PIXEL_UNPACK_BUFFER,
-                static_cast<GLuint>(previousUnpackBuffer));
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, static_cast<GLuint>(previousUnpackBuffer));
             glPixelStorei(GL_UNPACK_ALIGNMENT, previousUnpackAlignment);
         };
 
@@ -1411,7 +1424,80 @@ std::shared_ptr<engine::RectGPUResource> engine::OpenGLRenderer::uploadUIRectang
     return resource;
 }
 
-void engine::OpenGLRenderer::renderFont(const engine::FontData& fontData, const std::shared_ptr<engine::FontGPUResource>& gpuResource, const std::string& text, float x, float y, float scale, const engine::Color& color, int viewportWidth, int viewportHeight)
+std::shared_ptr<engine::SpriteGPUResource> engine::OpenGLRenderer::uploadUISprite()
+{
+    // Shared quad geometry for all sprites
+    constexpr float vertices[] =
+    {
+        // Position         // UV
+        0.0f, 1.0f,          0.0f, 1.0f,
+        1.0f, 0.0f,          1.0f, 0.0f,
+        0.0f, 0.0f,          0.0f, 0.0f,
+
+        0.0f, 1.0f,          0.0f, 1.0f,
+        1.0f, 1.0f,          1.0f, 1.0f,
+        1.0f, 0.0f,          1.0f, 0.0f
+    };
+
+    auto resource = std::make_shared<engine::OpenGLSpriteGPUResource>();
+
+    // Create VAO
+    glGenVertexArrays(1, &resource->VAO);
+
+    if (resource->VAO == 0)
+    {
+        logger.error("OpenGLRenderer::uploadSprite: failed to create VAO");
+        return nullptr;
+    }
+
+    // Create VBO
+    glGenBuffers(1, &resource->VBO);
+
+    if (resource->VBO == 0)
+    {
+        logger.error("OpenGLRenderer::uploadSprite: failed to create VBO");
+        return nullptr;
+    }
+
+
+    // Remove stale GL errors so upload validation is meaningful.
+    while (glGetError() != GL_NO_ERROR)
+    {
+    }
+
+
+    // Configure vertex attributes
+    glBindVertexArray(resource->VAO);
+
+    glBindBuffer(GL_ARRAY_BUFFER, resource->VBO);
+
+    // Upload vertex data
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+    // Attribute 0: vec4(position.xy, texCoord.xy)
+    glEnableVertexAttribArray(0);
+
+    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
+
+    // Unbind resources
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    // Store vertex count
+    resource->vertexCount = 6;
+
+    const GLenum error = glGetError();
+
+    if (error != GL_NO_ERROR)
+    {
+        logger.error("OpenGLRenderer::uploadSprite: OpenGL error {}", static_cast<unsigned int>(error));
+        return nullptr;
+    }
+
+    return resource;
+}
+
+void engine::OpenGLRenderer::renderUIText(const engine::FontData& fontData, const std::shared_ptr<engine::FontGPUResource>& gpuResource, const std::string& text, float x, float y, float scale, const engine::Color& color, int viewportWidth, int viewportHeight)
 {
     if (text.empty())
         return;
@@ -1557,7 +1643,7 @@ void engine::OpenGLRenderer::renderFont(const engine::FontData& fontData, const 
     glBindVertexArray(0);
 }
 
-void engine::OpenGLRenderer::renderRect(const std::shared_ptr<RectGPUResource>& resource, const glm::vec2& position, const glm::vec2& size, float rotation, const Color& fillColor, const Color& borderColor, float borderThickness,  float borderRadius, const glm::vec2& viewportSize)
+void engine::OpenGLRenderer::renderUIRectangle(const std::shared_ptr<RectGPUResource>& resource, const glm::vec2& position, const glm::vec2& size, float rotation, const Color& fillColor, const Color& borderColor, float borderThickness,  float borderRadius, const glm::vec2& viewportSize)
 {
     if (!resource)
         return;
@@ -1565,33 +1651,33 @@ void engine::OpenGLRenderer::renderRect(const std::shared_ptr<RectGPUResource>& 
     const auto glResource = std::static_pointer_cast<OpenGLRectGPUResource>(resource);
     if (!glResource)
     {
-        logger.error("OpenGLRenderer::renderRect: invalid GPU resource");
+        logger.error("OpenGLRenderer::renderUIRectangle: invalid GPU resource");
         return;
     }
 
     if (glResource->VAO == 0 || glResource->VBO == 0)
     {
-        logger.error("OpenGLRenderer::renderRect: Invalid GPU VAO/VBO resource");
+        logger.error("OpenGLRenderer::renderUIRectangle: Invalid GPU VAO/VBO resource");
         return;
     }
 
     // Validate dimensions
     if (size.x <= 0.0f || size.y <= 0.0f)
     {
-        logger.warn("OpenGLRenderer::renderRect: Invalid rect size");
+        logger.warn("OpenGLRenderer::renderUIRectangle: Invalid rect size");
         return;
     }
 
     if (viewportSize.x <= 0.0f || viewportSize.y <= 0.0f)
     {
-        logger.error("OpenGLRenderer::renderRect: Invalid viewport width or height");
+        logger.error("OpenGLRenderer::renderUIRectangle: Invalid viewport width or height");
         return;
     }
 
     // Validate shader
     if (!uiRectShader || !uiRectShader->isValid())
     {
-        logger.error("OpenGLRenderer::renderRect: Invalid shader");
+        logger.error("OpenGLRenderer::renderUIRectangle: Invalid shader");
         return;
     }
 
@@ -1644,6 +1730,116 @@ void engine::OpenGLRenderer::renderRect(const std::shared_ptr<RectGPUResource>& 
     glBindVertexArray(0);
 }
 
+void engine::OpenGLRenderer::renderUISprite(const engine::SpriteData& spriteData)
+{
+    if (!spriteData.texture)
+        return;
+
+    if (!uiSpriteShader || !uiSpriteShader->isValid())
+        return;
+
+    // Get shared sprite geometry
+    auto resource = std::static_pointer_cast<OpenGLSpriteGPUResource>(m_spriteGPUResource); // shared, only one for all sprites
+
+    if (!resource || resource->VAO == 0)
+    {
+        logger.error("OpenGLRenderer::renderUISprite: invalid sprite GPU resource");
+        return;
+    }
+
+    // Get texture GPU resource
+    auto textureGPUResource = spriteData.texture->getGPUResource();
+
+    // Lazy GPU upload
+    if (!textureGPUResource)
+    {
+        const auto& textureData = spriteData.texture->getTextureData();
+
+        // CPU texture data must be available
+        if (textureData.width <= 0 || textureData.height <= 0)
+            return;
+
+        textureGPUResource = uploadTexture(textureData);
+
+        if (!textureGPUResource)
+        {
+            logger.error("OpenGLRenderer::renderUISprite: texture upload failed");
+            return;
+        }
+
+        spriteData.texture->setGPUResource(textureGPUResource);
+    }
+
+    // Get OpenGL-specific texture resource
+    auto gpuResource = std::static_pointer_cast<OpenGLTextureGPUResource>(textureGPUResource);
+    if (!gpuResource)
+    {
+        logger.error("OpenGLRenderer::renderUISprite: invalid texture GPU resource");
+        return;
+    }
+
+    logger.trace(
+        "UISprite: OpenGL texture ID = {}",
+        gpuResource->getTextureID()
+    );
+
+    const GLuint textureID = gpuResource->getTextureID();
+    if (textureID == 0)
+        return;
+
+
+
+
+
+
+
+
+    // Model matrix
+    glm::mat4 model{ 1.0f };
+
+    model = glm::translate(model, glm::vec3(spriteData.position, 0.0f));
+
+    // Move rotation pivot to sprite center
+    model = glm::translate(model, glm::vec3(spriteData.size.x * 0.5f, spriteData.size.y * 0.5f, 0.0f));
+
+    // Rotate
+    model = glm::rotate(model, glm::radians(spriteData.rotation), glm::vec3(0.0f, 0.0f, 1.0f));
+
+    // Move rotation pivot back
+    model = glm::translate(model, glm::vec3(-spriteData.size.x * 0.5f, -spriteData.size.y * 0.5f, 0.0f));
+
+    // Scale
+    model = glm::scale(model, glm::vec3(spriteData.size, 1.0f));
+
+    // Shader
+    uiSpriteShader->use();
+    uiSpriteShader->setMat4("projection", spriteData.projection);
+    uiSpriteShader->setMat4("model", model);
+    uiSpriteShader->setVec3("spriteColor", spriteData.color);
+
+    
+
+    // Configure rendering state
+    OpenGLHelper::enableBlending();
+    OpenGLHelper::blend();
+
+    // Text is rendered as a screen-space overlay.
+    OpenGLHelper::disableDepthTest();
+    OpenGLHelper::disableFaceCulling();
+
+
+
+    // Bind texture
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, textureID);
+
+    // Render
+    glBindVertexArray(resource->VAO);
+    glDrawArrays(GL_TRIANGLES, 0, resource->vertexCount);
+
+    glBindVertexArray(0);
+}
+
 std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTexture(const engine::TextureData& textureData)
 {
     /*auto checkGLError = [&](const char* operation)
@@ -1665,7 +1861,12 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
 
             return failed;
         };*/
-    
+
+    // Remove stale GL errors so upload validation is meaningful.
+    while (glGetError() != GL_NO_ERROR)
+    {
+    }
+
     
     if (textureData.pixels.empty() && textureData.ktxTexture == nullptr)
     {
@@ -1673,13 +1874,13 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
         return nullptr;
     }
 
-    //logger.info(
-    //    "Texture: {}x{}, channels={}, pixels={}",
-    //    textureData.width,
-    //    textureData.height,
-    //    textureData.channels,
-    //    textureData.pixels.size()
-    //);
+    logger.info(
+        "Texture: {}x{}, channels={}, pixels={}",
+        textureData.width,
+        textureData.height,
+        textureData.channels,
+        textureData.pixels.size()
+    );
 
     const bool srgb = hasFlag(textureData.flags, TextureFlag_sRGB);
     const bool generateMipmaps = hasFlag(textureData.flags, TextureFlag_GenerateMipmaps);
@@ -1790,6 +1991,7 @@ std::shared_ptr<engine::TextureGPUResource> engine::OpenGLRenderer::uploadTextur
 
     glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, textureData.width, textureData.height, 0, externalFormat, GL_UNSIGNED_BYTE, textureData.pixels.data());
     //checkGLError("glTexImage2D");
+
 
     if (generateMipmaps)
     {
@@ -2574,6 +2776,63 @@ void engine::OpenGLRenderer::computePointLightDepthMapFramebuffer(
         }
     }
 }
+
+//void engine::OpenGLRenderer::initSpriteRenderData()
+//{
+//    if (m_spriteVAO != 0)
+//        return;
+//
+//    constexpr float vertices[] =
+//    {
+//        // Position    // UV
+//
+//        0.0f, 1.0f,     0.0f, 1.0f,
+//        1.0f, 0.0f,     1.0f, 0.0f,
+//        0.0f, 0.0f,     0.0f, 0.0f,
+//
+//        0.0f, 1.0f,     0.0f, 1.0f,
+//        1.0f, 1.0f,     1.0f, 1.0f,
+//        1.0f, 0.0f,     1.0f, 0.0f
+//    };
+//
+//    glGenVertexArrays(1, &m_spriteVAO);
+//    glGenBuffers(1, &m_spriteVBO);
+//
+//    glBindVertexArray(m_spriteVAO);
+//
+//    glBindBuffer(GL_ARRAY_BUFFER, m_spriteVBO);
+//
+//    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+//
+//    glEnableVertexAttribArray(0);
+//
+//    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
+//
+//    glBindVertexArray(0);
+//    glBindBuffer(GL_ARRAY_BUFFER, 0);
+//}
+
+//void engine::OpenGLRenderer::cleanSpriteRenderData()
+//{
+//    if (m_spriteVAO != 0)
+//    {
+//        glDeleteVertexArrays(1, &m_spriteVAO);
+//        m_spriteVAO = 0;
+//    }
+//
+//    if (m_spriteVBO != 0)
+//    {
+//        glDeleteBuffers(1, &m_spriteVBO);
+//        m_spriteVBO = 0;
+//    }
+//
+//    if (uiSpriteShader)
+//    {
+//        uiSpriteShader->clean();
+//        uiSpriteShader.reset();
+//    }
+//}
+
 
 void engine::OpenGLRenderer::renderCube()
 {

@@ -155,17 +155,18 @@ void MyScene1::init()
     if (Renderer* renderer = getRenderer())
     {
         textFPSCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
-        textElapsedFramesCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
+        //textElapsedFramesCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
 
-        textPolyCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
-        textMeshCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
-        textPrimitiveCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
+        //textPolyCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
+        //textMeshCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
+        //textPrimitiveCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
 
-        textDrawnCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
-        textTotalCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
+        //textDrawnCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
+        //textTotalCount.setup(getApp()->window, *renderer, FONT_PATH, 20);
 
 
-        rect.setup(getApp()->window, *renderer);
+        //rect.setup(getApp()->window, *renderer);
+        //ourSprite.setup(getApp()->window, *renderer, "UI/cortex-logo.png");
     }
 }
 
@@ -225,16 +226,17 @@ void MyScene1::updateUI()
     if (Renderer* renderer = getRenderer())
     {
         textFPSCount.draw(*renderer, format("{:.0f} FPS", framerate), 25.0f, 25.0f, 1.0f, Colors::White);
-        textElapsedFramesCount.draw(*renderer, format("{} frames", getTotalElapsedFrames()), 250.0f, 25.0f, 1.0f, Colors::White);
+        //textElapsedFramesCount.draw(*renderer, format("{} frames", getTotalElapsedFrames()), 250.0f, 25.0f, 1.0f, Colors::White);
 
-        textPolyCount.draw(*renderer, format("{} polys", polycount), getApp()->width - 250.0f, 25.0f, 1.0f, Colors::White);
-        textMeshCount.draw(*renderer, format("{} meshes", meshcount), getApp()->width - 450.0f, 25.0f, 1.0f, Colors::White);
-        textPrimitiveCount.draw(*renderer, format("{} primitives", primitivecount), getApp()->width - 650.0f, 25.0f, 1.0f, Colors::White);
+        //textPolyCount.draw(*renderer, format("{} polys", polycount), getApp()->width - 250.0f, 25.0f, 1.0f, Colors::White);
+        //textMeshCount.draw(*renderer, format("{} meshes", meshcount), getApp()->width - 450.0f, 25.0f, 1.0f, Colors::White);
+        //textPrimitiveCount.draw(*renderer, format("{} primitives", primitivecount), getApp()->width - 650.0f, 25.0f, 1.0f, Colors::White);
 
-        textDrawnCount.draw(*renderer, format("{} drawn", inFrustrumCount), 25.0f, 120.0f, 1.0f, Colors::White);
-        textTotalCount.draw(*renderer, format("{} total", totalFrustrumCount), 25.0f, 160.0f, 1.0f, Colors::White);
+        //textDrawnCount.draw(*renderer, format("{} drawn", inFrustrumCount), 25.0f, 120.0f, 1.0f, Colors::White);
+        //textTotalCount.draw(*renderer, format("{} total", totalFrustrumCount), 25.0f, 160.0f, 1.0f, Colors::White);
 
-        rect.draw(*renderer, glm::vec2(50, 50), glm::vec2(200, 60), 0.0f, Color(1.0f, 0.0f, 0.0f, 0.5f), Colors::White, 0.02f);
+        //rect.draw(*renderer, glm::vec2(50, 50), glm::vec2(200, 60), 0.0f, Color(1.0f, 0.0f, 0.0f, 0.5f), Colors::White, 0.02f);
+        //ourSprite.draw(vec2(40, 90), vec2(64.0f), 0.0f, Colors::White);
     }
 }
 
